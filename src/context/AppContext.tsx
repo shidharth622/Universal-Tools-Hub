@@ -68,7 +68,7 @@ const currencySymbols: Record<string, string> = {
 // REPLACE WITH YOUR ADSENSE PUBLISHER ID
 const ADSENSE_ID = 'ca-pub-9666030347549043';
 // REPLACE WITH YOUR EXCHANGERATE-API KEY
-const EXCHANGE_RATE_API_KEY = 'YOUR_API_KEY_HERE';
+const EXCHANGE_RATE_API_KEY = 'dbb569ef78d869b314b01383';
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [darkMode, setDarkMode] = useState(() => {
@@ -132,7 +132,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setLoadingRates(true);
       try {
         let url = `https://open.er-api.com/v6/latest/USD`;
-        if (EXCHANGE_RATE_API_KEY !== 'YOUR_API_KEY_HERE') {
+        if (EXCHANGE_RATE_API_KEY !== 'dbb569ef78d869b314b01383') {
           url = `https://v6.exchangerate-api.com/v6/${EXCHANGE_RATE_API_KEY}/latest/USD`;
         }
         const res = await fetch(url);
