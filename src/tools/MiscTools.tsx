@@ -1,17 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
+import { ModernToolWrapper as ToolWrapper } from '../components/tools/ModernToolWrapper';
+import { downloadBlobNow, downloadUrlNow, requestAdGatedDownload } from '../utils/download';
+import { fetchCryptoPrices, fetchYouTubeVideoTags, type CryptoPrice } from '../utils/liveData';
 
-function ToolWrapper({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
-  const { darkMode } = useApp();
-  return (
-    <div className={`rounded-2xl border p-6 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} shadow-sm`}>
-      <h2 className={`text-xl font-bold mb-6 flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-        <span className="text-2xl">{icon}</span> {title}
-      </h2>
-      {children}
-    </div>
-  );
-}
 
 // =================== TIME TOOLS ===================
 export function WorldClock() {
@@ -409,7 +401,16 @@ export function NumberConverter() {
 
   const result = value ? convert() : null;
   const [copied, setCopied] = useState('');
-  const copy = (v: string, k: string) => { navigator.clipboard.writeText(v); setCopied(k); setTimeout(() => setCopied(''), 2000); };
+  const copy = (v: string, k: string) => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(v);
+        setCopied(k);
+        setTimeout(() => setCopied(''), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="Number System Converter" icon="🔢">
@@ -978,7 +979,16 @@ export function HashtagGenerator() {
   const allHashtags = [...topicHashtags, ...nicheHashtags].slice(0, 30);
   const output = allHashtags.join(' ');
 
-  const copy = () => { navigator.clipboard.writeText(output); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(output);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="Hashtag Generator" icon="#️⃣">
@@ -1040,7 +1050,16 @@ export function YouTubeTags() {
   const titleTags = videoTitle ? videoTitle.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(' ').filter(w => w.length > 2) : [];
   const tags = [...titleTags, ...(catTags[category] || catTags.general)].slice(0, 30);
   const output = tags.join(', ');
-  const copy = () => { navigator.clipboard.writeText(output); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(output);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="YouTube Tags Generator" icon="▶️">
@@ -1077,6 +1096,92 @@ export function YouTubeTags() {
   );
 }
 
+export function YouTubeTagFinder() {
+  const { darkMode } = useApp();
+  const [url, setUrl] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [title, setTitle] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
+  const [copied, setCopied] = useState(false);
+
+  const getVideoId = (u: string) => {
+    const match = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([^&?/]+)/);
+    return match ? match[1] : (u.match(/^[a-zA-Z0-9_-]{11}$/) ? u : null);
+  };
+
+  const find = async () => {
+    const id = getVideoId(url);
+    if (!id) {
+      setError('Invalid YouTube URL');
+      setTitle('');
+      setTags([]);
+      return;
+    }
+    setError('');
+    setCopied(false);
+    setLoading(true);
+    setTitle('');
+    setTags([]);
+    try {
+      const data = await fetchYouTubeVideoTags(id);
+      setTitle(data.title || '');
+      setTags(Array.isArray(data.tags) ? data.tags : []);
+      if (!data.title && (!data.tags || data.tags.length === 0)) setError('No data found. Video may be private or API key restrictions.');
+    } catch (err: any) {
+      setError(err?.error || 'Could not fetch tags. Add YOUTUBE_API_KEY on the backend and try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const copy = () => {
+    if (!tags.length) return;
+    requestAdGatedDownload({
+      title: 'Copy Tags',
+      action: () => {
+        navigator.clipboard.writeText(tags.join(', '));
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
+
+  return (
+    <ToolWrapper title="YouTube Tag Finder" icon="🏷️">
+      <div className="space-y-4">
+        <div className="flex gap-2">
+          <input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..."
+            className={`flex-1 px-3 py-2.5 rounded-xl border outline-none text-sm focus:ring-2 focus:ring-purple-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-500' : 'bg-gray-50 border-gray-300 text-gray-900 placeholder-gray-400'}`} />
+          <button onClick={find} disabled={loading} className="px-4 py-2.5 bg-red-600 text-white rounded-xl text-sm font-medium hover:bg-red-700 disabled:opacity-50">
+            {loading ? '...' : 'Find'}
+          </button>
+        </div>
+        {error && <div className="text-red-400 text-sm">{error}</div>}
+        {(title || tags.length > 0) && (
+          <div className={`p-4 rounded-xl border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
+            {title && <div className={`text-sm font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-800'}`}>{title}</div>}
+            {tags.length > 0 ? (
+              <>
+                <div className="flex flex-wrap gap-1.5">
+                  {tags.map((t, i) => (
+                    <span key={i} className="px-2 py-1 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded text-xs">{t}</span>
+                  ))}
+                </div>
+                <button onClick={copy} className={`mt-3 w-full py-2.5 rounded-xl text-sm font-semibold ${copied ? 'bg-green-500 text-white' : 'bg-red-600 text-white hover:bg-red-700'}`}>
+                  {copied ? '✓ Copied!' : '📋 Copy Tags'}
+                </button>
+              </>
+            ) : (
+              <div className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>No tags available for this video.</div>
+            )}
+          </div>
+        )}
+      </div>
+    </ToolWrapper>
+  );
+}
+
 export function ThumbnailDownloader() {
   const [url, setUrl] = useState('');
   const [thumbnails, setThumbnails] = useState<{ quality: string; url: string; size: string }[]>([]);
@@ -1088,7 +1193,7 @@ export function ThumbnailDownloader() {
     return match ? match[1] : null;
   };
 
-  const fetch = () => {
+  const getThumbnails = () => {
     const id = getVideoId(url);
     if (!id) { setError('Invalid YouTube URL'); setThumbnails([]); return; }
     setError('');
@@ -1107,7 +1212,7 @@ export function ThumbnailDownloader() {
         <div className="flex gap-2">
           <input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..."
             className={`flex-1 px-3 py-2.5 rounded-xl border outline-none text-sm focus:ring-2 focus:ring-purple-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-500' : 'bg-gray-50 border-gray-300 text-gray-900 placeholder-gray-400'}`} />
-          <button onClick={fetch} className="px-4 py-2.5 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl text-sm font-medium hover:opacity-90">
+          <button onClick={getThumbnails} className="px-4 py-2.5 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl text-sm font-medium hover:opacity-90">
             Get
           </button>
         </div>
@@ -1121,10 +1226,27 @@ export function ThumbnailDownloader() {
                   <div className={`font-medium text-sm ${darkMode ? 'text-white' : 'text-gray-800'}`}>{quality}</div>
                   <div className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{size}</div>
                 </div>
-                <a href={tUrl} download={`thumbnail-${quality}.jpg`} target="_blank" rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg text-xs font-medium hover:opacity-90">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const safe = quality.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                    requestAdGatedDownload({
+                      title: 'Download',
+                      action: async () => {
+                        try {
+                          const res = await window.fetch(tUrl);
+                          const blob = await res.blob();
+                          downloadBlobNow(blob, `thumbnail-${safe || 'image'}.jpg`);
+                        } catch {
+                          downloadUrlNow(tUrl);
+                        }
+                      },
+                    });
+                  }}
+                  className="px-3 py-1.5 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg text-xs font-medium hover:opacity-90"
+                >
                   ⬇️ Download
-                </a>
+                </button>
               </div>
             ))}
           </div>
@@ -1165,7 +1287,16 @@ export function InstagramBioGenerator() {
     setBios(templates[style] || templates.professional);
   };
 
-  const copy = (bio: string) => { navigator.clipboard.writeText(bio); setCopied(bio); setTimeout(() => setCopied(''), 2000); };
+  const copy = (bio: string) => {
+    requestAdGatedDownload({
+      title: 'Copy Bio',
+      action: () => {
+        navigator.clipboard.writeText(bio);
+        setCopied(bio);
+        setTimeout(() => setCopied(''), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="Instagram Bio Generator" icon="📸">
@@ -1245,7 +1376,16 @@ export function AICaptionGenerator() {
     setCaptions((templates[tone] || templates.inspirational));
   };
 
-  const copy = (cap: string) => { navigator.clipboard.writeText(cap); setCopied(cap); setTimeout(() => setCopied(''), 2000); };
+  const copy = (cap: string) => {
+    requestAdGatedDownload({
+      title: 'Copy Caption',
+      action: () => {
+        navigator.clipboard.writeText(cap);
+        setCopied(cap);
+        setTimeout(() => setCopied(''), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="AI Caption Generator" icon="🤖">
@@ -1309,7 +1449,16 @@ export function AIHashtagGenerator() {
     setGenerated([...new Set(all)]);
   };
 
-  const copy = () => { navigator.clipboard.writeText(generated.join(' ')); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy Hashtags',
+      action: () => {
+        navigator.clipboard.writeText(generated.join(' '));
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="AI Hashtag Generator" icon="#️⃣">
@@ -1359,7 +1508,16 @@ export function AITitleGenerator() {
     setTitles(templates[type] || templates.blog);
   };
 
-  const copy = (title: string) => { navigator.clipboard.writeText(title); setCopied(title); setTimeout(() => setCopied(''), 2000); };
+  const copy = (title: string) => {
+    requestAdGatedDownload({
+      title: 'Copy Title',
+      action: () => {
+        navigator.clipboard.writeText(title);
+        setCopied(title);
+        setTimeout(() => setCopied(''), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="AI Title Generator" icon="📌">
@@ -1433,7 +1591,16 @@ export function AIParaphraser() {
     setOutput(result);
   };
 
-  const copy = () => { navigator.clipboard.writeText(output); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(output);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="AI Paraphraser" icon="📝">
@@ -1486,7 +1653,16 @@ export function AISummarizer() {
     setOutput(selected.join(' ').trim());
   };
 
-  const copy = () => { navigator.clipboard.writeText(output); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(output);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="AI Text Summarizer" icon="📋">
@@ -1544,7 +1720,16 @@ export function AIEmailWriter() {
     setEmail(templates[type] || templates.formal);
   };
 
-  const copy = () => { navigator.clipboard.writeText(email); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy Email',
+      action: () => {
+        navigator.clipboard.writeText(email);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="AI Email Writer" icon="📧">
@@ -1669,7 +1854,16 @@ export function RomanNumerals() {
     : (roman ? fromRoman(roman).toString() : '');
 
   const [copied, setCopied] = useState(false);
-  const copy = () => { navigator.clipboard.writeText(result); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(result);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="Roman Numeral Converter" icon="Ⅷ">
@@ -1779,7 +1973,7 @@ export function EquationSolver() {
 
 export function CryptoTracker() {
   const { darkMode } = useApp();
-  const prices = [
+  const fallbackPrices = [
     { symbol: 'BTC', name: 'Bitcoin', price: 67500, change: 2.4, icon: '₿' },
     { symbol: 'ETH', name: 'Ethereum', price: 3200, change: -1.2, icon: 'Ξ' },
     { symbol: 'BNB', name: 'BNB', price: 380, change: 0.8, icon: '⬡' },
@@ -1789,12 +1983,24 @@ export function CryptoTracker() {
     { symbol: 'ADA', name: 'Cardano', price: 0.45, change: -2.1, icon: '₳' },
     { symbol: 'MATIC', name: 'Polygon', price: 0.85, change: 1.5, icon: '⬡' },
   ];
+  const [prices, setPrices] = useState<(CryptoPrice & { icon?: string })[]>(fallbackPrices);
+  const [provider, setProvider] = useState('fallback');
+
+  useEffect(() => {
+    fetchCryptoPrices()
+      .then(data => {
+        const icons = Object.fromEntries(fallbackPrices.map(item => [item.symbol, item.icon]));
+        setPrices(data.prices.map(price => ({ ...price, icon: icons[price.symbol] || '◌' })));
+        setProvider(data.provider);
+      })
+      .catch(() => setProvider('fallback'));
+  }, []);
 
   return (
     <ToolWrapper title="Crypto Price Tracker" icon="📊">
       <div className="space-y-2">
         <div className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-400'} mb-3`}>
-          💡 Prices are approximate. Add a live crypto API for real-time data.
+          {provider === 'fallback' ? 'Prices are approximate fallback values. Add live crypto API config for real-time data.' : 'Live crypto prices loaded from API.'}
         </div>
         {prices.map(({ symbol, name, price, change, icon }) => (
           <div key={symbol} className={`flex items-center justify-between p-3 rounded-xl ${darkMode ? 'bg-gray-700' : 'bg-gray-50'}`}>
@@ -1824,10 +2030,16 @@ export function CryptoTracker() {
 export function ComingSoonTool({ name, icon }: { name: string; icon: string }) {
   const { darkMode } = useApp();
   return (
-    <div className={`rounded-2xl border p-6 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} shadow-sm text-center`}>
-      <div className="text-6xl mb-4">{icon}</div>
-      <h2 className={`text-xl font-bold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>{name}</h2>
-      <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>This tool is coming soon! Check back for updates.</p>
-    </div>
+    <ToolWrapper title={name} icon={icon}>
+      <div className={`rounded-3xl border p-6 text-center ${darkMode ? 'border-amber-300/20 bg-amber-300/10' : 'border-amber-200 bg-amber-50'}`}>
+        <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-3xl text-white">
+          {icon}
+        </div>
+        <h3 className={`text-xl font-black ${darkMode ? 'text-white' : 'text-amber-950'}`}>Implementation needed</h3>
+        <p className={`mx-auto mt-2 max-w-xl text-sm leading-6 ${darkMode ? 'text-amber-100' : 'text-amber-900'}`}>
+          This route is registered, but no working local handler or backend integration is wired yet. Add the real component or API service before presenting live results.
+        </p>
+      </div>
+    </ToolWrapper>
   );
 }

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /*?session_id=
+Disallow: /*?canceled=
+
+Sitemap: https://universaltoolshub.com/sitemap.xml

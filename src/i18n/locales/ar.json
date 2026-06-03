@@ -1,0 +1,49 @@
+{
+  "common": {
+    "save": "حفظ",
+    "copy": "نسخ",
+    "download": "تنزيل",
+    "reset": "إعادة ضبط",
+    "currency": "العملة",
+    "language": "اللغة",
+    "country": "الدولة",
+    "settings": "الإعدادات",
+    "timezone": "المنطقة الزمنية",
+    "dateFormat": "تنسيق التاريخ",
+    "timeFormat": "تنسيق الوقت",
+    "numberFormat": "تنسيق الرقم",
+    "unitSystem": "نظام الوحدات",
+    "cancel": "إلغاء",
+    "close": "إغلاق"
+  },
+  "tool": {
+    "calculate": "احسب",
+    "result": "النتيجة",
+    "copyResult": "نسخ النتيجة",
+    "downloadResult": "تنزيل النتيجة",
+    "currencyOverride": "عملة الأداة"
+  },
+  "assistant": {
+    "placeholder": "اطلب من المساعد العثور على أداة أو حساب نتيجة أو إنشاء محتوى.",
+    "voiceOn": "الردود الصوتية مفعلة",
+    "voiceOff": "الردود الصوتية متوقفة",
+    "language": "لغة المساعد",
+    "currency": "عملة المساعد"
+  },
+  "errors": {
+    "invalidNumber": "تنسيق الرقم غير صالح للغة المحددة.",
+    "requiredField": "يرجى إدخال التفاصيل المطلوبة.",
+    "invalidCurrency": "يرجى اختيار عملة صحيحة.",
+    "translationFallback": "الترجمة غير متوفرة. يتم عرض الإنجليزية كبديل."
+  },
+  "currency": {
+    "apiMissing": "أسعار الصرف الحية غير مهيأة بعد.",
+    "manualRate": "استخدم سعر صرف يدوي.",
+    "backendRequired": "يتطلب التحويل الحي تكامل واجهة API في الخلفية."
+  },
+  "locale": {
+    "setupTitle": "اختر لغتك وعملتك",
+    "setupDescription": "يتم حفظ هذه التفضيلات في هذا المتصفح فقط.",
+    "preview": "معاينة"
+  }
+}

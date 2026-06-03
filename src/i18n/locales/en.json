@@ -1,0 +1,49 @@
+{
+  "common": {
+    "save": "Save",
+    "copy": "Copy",
+    "download": "Download",
+    "reset": "Reset",
+    "currency": "Currency",
+    "language": "Language",
+    "country": "Country",
+    "settings": "Settings",
+    "timezone": "Timezone",
+    "dateFormat": "Date format",
+    "timeFormat": "Time format",
+    "numberFormat": "Number format",
+    "unitSystem": "Unit system",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "tool": {
+    "calculate": "Calculate",
+    "result": "Result",
+    "copyResult": "Copy result",
+    "downloadResult": "Download result",
+    "currencyOverride": "Tool currency"
+  },
+  "assistant": {
+    "placeholder": "Ask the assistant to find, calculate, generate, or plan anything.",
+    "voiceOn": "Voice replies on",
+    "voiceOff": "Voice replies off",
+    "language": "Assistant language",
+    "currency": "Assistant currency"
+  },
+  "errors": {
+    "invalidNumber": "Number format is invalid for selected locale.",
+    "requiredField": "Please provide required details.",
+    "invalidCurrency": "Please select a valid currency.",
+    "translationFallback": "Translation missing. Showing English fallback."
+  },
+  "currency": {
+    "apiMissing": "Live exchange rates are not configured yet.",
+    "manualRate": "Use a manual exchange rate.",
+    "backendRequired": "Live conversion requires backend exchange-rate API integration."
+  },
+  "locale": {
+    "setupTitle": "Choose your language and currency",
+    "setupDescription": "These preferences are saved in this browser only.",
+    "preview": "Preview"
+  }
+}

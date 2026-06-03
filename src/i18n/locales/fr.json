@@ -1,0 +1,25 @@
+{
+  "common": {
+    "save": "Enregistrer",
+    "copy": "Copier",
+    "download": "Telecharger",
+    "reset": "Reinitialiser",
+    "currency": "Devise",
+    "language": "Langue",
+    "country": "Pays",
+    "settings": "Parametres"
+  },
+  "tool": {
+    "calculate": "Calculer",
+    "result": "Resultat"
+  },
+  "assistant": {
+    "placeholder": "Demandez a l'assistant de trouver un outil, calculer ou generer du contenu."
+  },
+  "errors": {
+    "invalidNumber": "Le format du nombre est invalide pour la langue selectionnee."
+  },
+  "currency": {
+    "apiMissing": "Les taux de change en direct ne sont pas encore configures."
+  }
+}

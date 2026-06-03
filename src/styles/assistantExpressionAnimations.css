@@ -1,0 +1,671 @@
+/**
+ * Assistant Expression and Pose CSS/Animations
+ * Lightweight Tailwind-compatible classes for assistant reactions
+ */
+
+/* ============================================
+   FACIAL EXPRESSIONS - Eye States
+   ============================================ */
+
+/* Eyes open/closed states */
+.assistant-eyes-open {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.assistant-eyes-closed {
+  opacity: 0.3;
+  transform: scaleY(0.2);
+  animation: blink 200ms ease-in-out;
+}
+
+.assistant-eyes-blinking {
+  animation: blink 400ms ease-in-out;
+}
+
+.assistant-eyes-double-blink {
+  animation: double-blink 600ms ease-in-out;
+}
+
+.assistant-eyes-sleepy {
+  opacity: 0.5;
+  transform: scaleY(0.3);
+}
+
+/* Eye movement directions */
+.assistant-eyes-left {
+  transform: translateX(-6px);
+}
+
+.assistant-eyes-right {
+  transform: translateX(6px);
+}
+
+.assistant-eyes-up {
+  transform: translateY(-4px);
+}
+
+.assistant-eyes-down {
+  transform: translateY(4px);
+}
+
+/* Eye styles */
+.assistant-eyes-narrow-focus {
+  transform: scaleX(0.85);
+  opacity: 0.9;
+}
+
+.assistant-eyes-wide-alert {
+  transform: scale(1.15);
+  opacity: 1;
+}
+
+.assistant-eyes-happy {
+  border-radius: 50% 50% 40% 40%;
+}
+
+.assistant-eyes-sparkle {
+  filter: drop-shadow(0 0 3px rgba(255, 215, 0, 0.8));
+  animation: sparkle 1.5s ease-in-out infinite;
+}
+
+.assistant-eyes-robot-glow {
+  filter: drop-shadow(0 0 4px rgba(100, 200, 255, 0.8));
+  animation: robot-glow 2s ease-in-out infinite;
+}
+
+/* ============================================
+   FACIAL EXPRESSIONS - Mouth States
+   ============================================ */
+
+.assistant-mouth-smile {
+  transform: scaleY(1);
+  opacity: 1;
+}
+
+.assistant-mouth-frown {
+  transform: scaleY(-0.8);
+  opacity: 0.8;
+}
+
+.assistant-mouth-neutral {
+  transform: scaleY(0.3);
+  opacity: 0.5;
+}
+
+.assistant-mouth-open {
+  transform: scaleY(1.2);
+  opacity: 1;
+}
+
+.assistant-mouth-thinking {
+  border-radius: 50% 50% 20% 20%;
+  opacity: 0.7;
+}
+
+/* ============================================
+   FACIAL EXPRESSIONS - Eyebrow States
+   ============================================ */
+
+.assistant-eyebrows-raised {
+  transform: translateY(-8px);
+}
+
+.assistant-eyebrows-lowered {
+  transform: translateY(4px);
+}
+
+.assistant-eyebrows-furrowed {
+  transform: translateY(2px) scaleX(1.1);
+}
+
+.assistant-eyebrows-normal {
+  transform: translateY(0);
+}
+
+/* ============================================
+   BODY LANGUAGE - Idle Poses
+   ============================================ */
+
+.assistant-pose-idle-breathing {
+  animation: breathing 3s ease-in-out infinite;
+}
+
+.assistant-pose-gentle-floating {
+  animation: gentle-float 4s ease-in-out infinite;
+}
+
+.assistant-pose-small-bounce {
+  animation: small-bounce 1s ease-in-out infinite;
+}
+
+.assistant-pose-relaxed {
+  opacity: 0.9;
+  transform: scaleY(0.95);
+}
+
+/* ============================================
+   BODY LANGUAGE - Greeting Poses
+   ============================================ */
+
+.assistant-pose-friendly-wave {
+  animation: friendly-wave 1.2s ease-in-out;
+}
+
+.assistant-pose-big-welcome-wave {
+  animation: big-welcome-wave 1.5s ease-in-out;
+}
+
+.assistant-pose-small-hand-wave {
+  animation: small-hand-wave 0.8s ease-in-out;
+}
+
+.assistant-pose-goodbye-wave {
+  animation: goodbye-wave 1s ease-in-out;
+}
+
+.assistant-pose-open-arms-welcome {
+  animation: open-arms-welcome 1.2s ease-in-out;
+  transform: scaleX(1.1);
+}
+
+/* ============================================
+   BODY LANGUAGE - Thinking Poses
+   ============================================ */
+
+.assistant-pose-thinking-hand-on-chin {
+  animation: thinking-pose 1s ease-in-out;
+}
+
+.assistant-pose-deep-thinking {
+  animation: deep-thinking-pose 1.5s ease-in-out;
+}
+
+.assistant-pose-typing {
+  animation: typing-pose 0.6s ease-in-out infinite;
+}
+
+.assistant-pose-loading-motion {
+  animation: loading-motion 1s ease-in-out infinite;
+}
+
+.assistant-pose-searching {
+  animation: searching-pose 1.2s ease-in-out infinite;
+}
+
+/* ============================================
+   BODY LANGUAGE - Pointing Poses
+   ============================================ */
+
+.assistant-pose-point-to-search-bar {
+  animation: point-to-element 0.8s ease-out;
+}
+
+.assistant-pose-point-to-cta {
+  animation: point-to-element 0.8s ease-out;
+}
+
+.assistant-pose-point-to-tool-card {
+  animation: point-to-element 0.8s ease-out;
+}
+
+.assistant-pose-point-upward {
+  animation: point-upward 0.8s ease-out;
+}
+
+.assistant-pose-point-downward {
+  animation: point-downward 0.8s ease-out;
+}
+
+/* ============================================
+   BODY LANGUAGE - Success Poses
+   ============================================ */
+
+.assistant-pose-thumbs-up {
+  animation: thumbs-up 0.8s ease-out;
+}
+
+.assistant-pose-double-thumbs-up {
+  animation: double-thumbs-up 1s ease-out;
+}
+
+.assistant-pose-clap-celebration {
+  animation: clap-celebration 1.2s ease-out;
+}
+
+.assistant-pose-victory {
+  animation: victory-pose 1s ease-out;
+}
+
+.assistant-pose-success-jump {
+  animation: success-jump 0.9s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+/* ============================================
+   BODY LANGUAGE - Safety/Warning Poses
+   ============================================ */
+
+.assistant-pose-warning-palm {
+  animation: warning-palm 0.6s ease-out;
+}
+
+.assistant-pose-stop-caution {
+  animation: stop-caution 0.7s ease-out;
+}
+
+.assistant-pose-privacy-shield {
+  animation: privacy-shield 0.8s ease-out;
+}
+
+.assistant-pose-security-lock {
+  animation: security-lock 0.8s ease-out;
+}
+
+.assistant-pose-error-helper {
+  animation: error-helper 0.9s ease-out;
+}
+
+/* ============================================
+   BODY LANGUAGE - Action Poses
+   ============================================ */
+
+.assistant-pose-presenting-one-hand {
+  animation: presenting-one-hand 0.8s ease-out;
+}
+
+.assistant-pose-presenting-both-hands {
+  animation: presenting-both-hands 0.8s ease-out;
+}
+
+.assistant-pose-download-gesture {
+  animation: download-gesture 0.9s ease-out;
+}
+
+.assistant-pose-copy-share-gesture {
+  animation: copy-share-gesture 0.8s ease-out;
+}
+
+.assistant-pose-bookmark {
+  animation: bookmark-pose 0.7s ease-out;
+}
+
+/* ============================================
+   BODY LANGUAGE - Mobile Compact Poses
+   ============================================ */
+
+.assistant-pose-mobile-compact-wave {
+  animation: mobile-compact-wave 0.8s ease-out;
+  transform: scale(0.85);
+}
+
+.assistant-pose-mobile-drawer {
+  animation: mobile-drawer-presenting 0.6s ease-out;
+}
+
+/* New data-driven face/body classes */
+.assistant-face--happy .smart-face__cheek,
+.assistant-face--action .smart-face__cheek {
+  opacity: 1;
+}
+
+.assistant-face--thinking .smart-face__mouth,
+.assistant-face--focused .smart-face__mouth {
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.assistant-face--concern .smart-face__mouth {
+  width: 22px;
+  height: 10px;
+  border-top: 4px solid rgba(15, 23, 42, 0.68);
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+}
+
+.assistant-face--surprised .smart-face__mouth {
+  width: 14px;
+  height: 14px;
+  border: 4px solid rgba(15, 23, 42, 0.68);
+  border-radius: 999px;
+}
+
+.assistant-face--directional .smart-face__eye,
+.assistant-face--focused .smart-face__eye {
+  animation: blink 6.8s ease-in-out infinite;
+}
+
+.assistant-body--greeting .smart-body__arm--right,
+.assistant-body--pointing .smart-body__arm--right {
+  transform: rotate(-68deg) translateY(-9px);
+}
+
+.assistant-body--thinking .smart-body__arm--left {
+  transform: rotate(-44deg) translate(16px, -11px);
+}
+
+.assistant-body--success .smart-body {
+  animation: small-bounce 1s ease-in-out infinite;
+}
+
+.assistant-body--safety .smart-body__arm--right {
+  transform: rotate(-58deg) translateY(-8px);
+}
+
+.assistant-body--presenting .smart-body__arm--left,
+.assistant-body--presenting .smart-body__arm--right {
+  transform: rotate(0deg) translateY(-8px);
+}
+
+.assistant-body--mobile .smart-body {
+  transform: translateX(-50%) scale(0.85);
+}
+
+/* ============================================
+   ANIMATIONS
+   ============================================ */
+
+@keyframes blink {
+  0%, 100% { opacity: 1; transform: scaleY(1); }
+  50% { opacity: 0.1; transform: scaleY(0.1); }
+}
+
+@keyframes double-blink {
+  0%, 100% { opacity: 1; }
+  20%, 30% { opacity: 0.1; }
+  50%, 100% { opacity: 1; }
+}
+
+@keyframes breathing {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+
+@keyframes gentle-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes small-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes friendly-wave {
+  0% { transform: rotate(0deg); }
+  50% { transform: rotate(20deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes big-welcome-wave {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(35deg) scale(1.1); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+@keyframes small-hand-wave {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  50% { transform: translateX(4px) rotate(10deg); }
+}
+
+@keyframes goodbye-wave {
+  0% { transform: rotate(0deg); opacity: 1; }
+  100% { transform: rotate(25deg) translateX(8px); opacity: 0.8; }
+}
+
+@keyframes open-arms-welcome {
+  0% { transform: scaleX(0.8); }
+  100% { transform: scaleX(1.1); }
+}
+
+@keyframes thinking-pose {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-2px); }
+}
+
+@keyframes deep-thinking-pose {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes typing-pose {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-2px); }
+}
+
+@keyframes loading-motion {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(180deg); }
+}
+
+@keyframes searching-pose {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-4px); }
+}
+
+@keyframes point-to-element {
+  0% { transform: translateX(0) translateY(0); }
+  100% { transform: translateX(8px) translateY(-8px); }
+}
+
+@keyframes point-upward {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-12px); }
+}
+
+@keyframes point-downward {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(12px); }
+}
+
+@keyframes thumbs-up {
+  0% { transform: translateY(8px) scale(0.9); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes double-thumbs-up {
+  0% { transform: translateY(10px) scale(0.85); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes clap-celebration {
+  0% { transform: scale(0.8) rotate(-5deg); }
+  50% { transform: scale(1.05) rotate(5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes victory-pose {
+  0% { transform: translateY(0) scale(0.9); }
+  50% { transform: translateY(-8px) scale(1.1); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes success-jump {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes warning-palm {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-15deg); }
+}
+
+@keyframes stop-caution {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+@keyframes privacy-shield {
+  0% { transform: scale(0.8) translateX(-4px); }
+  100% { transform: scale(1) translateX(0); }
+}
+
+@keyframes security-lock {
+  0% { transform: scale(0.8) rotate(-20deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes error-helper {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+@keyframes presenting-one-hand {
+  0% { transform: translateX(-8px) rotate(-15deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+
+@keyframes presenting-both-hands {
+  0% { transform: scaleX(0.7) translateY(4px); }
+  100% { transform: scaleX(1) translateY(0); }
+}
+
+@keyframes download-gesture {
+  0% { transform: translateY(-8px) scale(0.9); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes copy-share-gesture {
+  0% { transform: scale(0.8) rotate(-20deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes bookmark-pose {
+  0% { transform: translateX(4px) scale(0.9); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+@keyframes mobile-compact-wave {
+  0%, 100% { transform: rotate(0deg) scale(0.85); }
+  50% { transform: rotate(15deg) scale(0.9); }
+}
+
+@keyframes mobile-drawer-presenting {
+  0% { transform: scaleX(0) translateX(-8px); }
+  100% { transform: scaleX(1) translateX(0); }
+}
+
+@keyframes sparkle {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 215, 0, 0.8)); }
+  50% { filter: drop-shadow(0 0 8px rgba(255, 215, 0, 1)); }
+}
+
+@keyframes robot-glow {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(100, 200, 255, 0.8)); }
+  50% { filter: drop-shadow(0 0 10px rgba(100, 200, 255, 1)); }
+}
+
+/* ============================================
+   MOTION PREFERENCES
+   ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .assistant-pose-idle-breathing,
+  .assistant-pose-gentle-floating,
+  .assistant-pose-small-bounce,
+  .assistant-eyes-sparkle,
+  .assistant-eyes-robot-glow {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ============================================
+   REACTION COMBOS - Combined States
+   ============================================ */
+
+/* Homepage welcome combo */
+.reaction-first-visit-greeting {
+  --expression: happy;
+  --pose: greeting;
+}
+
+.reaction-first-visit-greeting .assistant-face {
+  animation: breathing 3s ease-in-out infinite;
+}
+
+.reaction-first-visit-greeting .assistant-eyes {
+  animation: sparkle 1.5s ease-in-out infinite;
+}
+
+/* Search result combo */
+.reaction-search-result-found {
+  --expression: happy;
+  --pose: success;
+}
+
+/* Error state combo */
+.reaction-tool-error {
+  --expression: concern;
+  --pose: safety;
+}
+
+.reaction-tool-error .assistant-face {
+  filter: opacity(0.95);
+}
+
+/* Success combo */
+.reaction-tool-success {
+  --expression: happy;
+  --pose: success;
+}
+
+.reaction-tool-success .assistant-face {
+  animation: breathing 2s ease-in-out infinite;
+}
+
+/* Loading combo */
+.reaction-ai-thinking {
+  --expression: thinking;
+  --pose: thinking;
+}
+
+.reaction-ai-thinking .assistant-eyes {
+  animation: searching-pose 1.2s ease-in-out infinite;
+}
+
+/* Mobile compact combo */
+.reaction-mobile-compact-wave {
+  --expression: happy;
+  --pose: mobile;
+  transform: scale(0.85);
+}
+
+/* ============================================
+   PERFORMANCE OPTIMIZATIONS
+   ============================================ */
+
+.assistant-reaction-controller {
+  will-change: transform, opacity;
+  contain: layout style paint;
+}
+
+/* Disable animations on low-end devices */
+@media (prefers-color-scheme: light) and (max-width: 640px) {
+  .assistant-pose-idle-breathing,
+  .assistant-pose-gentle-floating,
+  .assistant-eyes-sparkle {
+    animation: none;
+  }
+}
+
+/* ============================================
+   ACCESSIBILITY
+   ============================================ */
+
+.assistant-reaction-controller[aria-busy="true"] {
+  opacity: 0.8;
+}
+
+.assistant-reaction-controller[aria-live="polite"] {
+  position: relative;
+}

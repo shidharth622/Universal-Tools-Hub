@@ -1,18 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { ModernToolWrapper as ToolWrapper } from '../components/tools/ModernToolWrapper';
 import { ArrowLeftRight, TrendingUp } from 'lucide-react';
+import { fetchCryptoPrices } from '../utils/liveData';
 
-function ToolWrapper({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
-  const { darkMode } = useApp();
-  return (
-    <div className={`rounded-2xl border p-6 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} shadow-sm`}>
-      <h2 className={`text-xl font-bold mb-6 flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-        <span className="text-2xl">{icon}</span> {title}
-      </h2>
-      {children}
-    </div>
-  );
-}
 
 const popularCurrencies = [
   { code: 'USD', name: 'US Dollar', flag: '🇺🇸' },
@@ -163,7 +154,20 @@ export function CryptoConverter() {
     BTC: 67500, ETH: 3200, BNB: 380, SOL: 145, XRP: 0.58,
     DOGE: 0.12, ADA: 0.45, DOT: 7.5, MATIC: 0.85, LINK: 15,
   });
+  const [priceProvider, setPriceProvider] = useState('fallback');
   const { exchangeRates, darkMode } = useApp();
+
+  useEffect(() => {
+    fetchCryptoPrices()
+      .then(data => {
+        setPrices(current => ({
+          ...current,
+          ...Object.fromEntries(data.prices.map(price => [price.symbol, price.price])),
+        }));
+        setPriceProvider(data.provider);
+      })
+      .catch(() => setPriceProvider('fallback'));
+  }, []);
 
   const fiatCurrencies = ['USD', 'EUR', 'GBP', 'INR', 'JPY'];
   const cryptos = Object.keys(prices);
@@ -227,7 +231,7 @@ export function CryptoConverter() {
           </div>
         </div>
         <div className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-          💡 Prices are approximate. For live crypto data, use a dedicated crypto API.
+          {priceProvider === 'fallback' ? 'Prices are approximate fallback values. Add live crypto API config for real-time data.' : 'Live crypto prices loaded from API.'}
         </div>
       </div>
     </ToolWrapper>

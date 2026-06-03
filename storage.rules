@@ -1,0 +1,54 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function isSmallImage() {
+      return request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    function isAiVideoFile() {
+      return request.resource.size < 200 * 1024 * 1024
+        && (request.resource.contentType.matches('video/.*')
+          || request.resource.contentType.matches('image/.*')
+          || request.resource.contentType.matches('audio/.*'));
+    }
+
+    match /profileImages/{userId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isOwner(userId) && isSmallImage();
+      allow delete: if isOwner(userId);
+    }
+
+    match /userUploads/{userId}/{allPaths=**} {
+      allow read, write: if isOwner(userId);
+    }
+
+    match /aiImages/{userId}/{allPaths=**} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isSmallImage();
+    }
+
+    match /aiVideos/{userId}/{allPaths=**} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isAiVideoFile();
+    }
+
+    match /public/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,22 +1,22 @@
 import { useState, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
+import { ModernToolWrapper as ToolWrapper } from '../components/tools/ModernToolWrapper';
+import { downloadBlobNow, downloadUrlNow, requestAdGatedDownload } from '../utils/download';
 
-function ToolWrapper({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
-  const { darkMode } = useApp();
-  return (
-    <div className={`rounded-2xl border p-6 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} shadow-sm`}>
-      <h2 className={`text-xl font-bold mb-6 flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-        <span className="text-2xl">{icon}</span> {title}
-      </h2>
-      {children}
-    </div>
-  );
-}
 
 function TextArea({ label, value, onChange, readOnly = false, rows = 6, placeholder = '' }: any) {
   const { darkMode } = useApp();
   const [copied, setCopied] = useState(false);
-  const copy = () => { navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(value);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
@@ -125,7 +125,16 @@ export function PasswordGenerator() {
   }, [length, options]);
 
   const [copied, setCopied] = useState(false);
-  const copy = () => { navigator.clipboard.writeText(password); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy Password',
+      action: () => {
+        navigator.clipboard.writeText(password);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   const strengthColor = strength < 40 ? 'bg-red-500' : strength < 70 ? 'bg-yellow-500' : 'bg-green-500';
   const strengthLabel = strength < 40 ? 'Weak' : strength < 70 ? 'Medium' : 'Strong';
@@ -201,9 +210,26 @@ export function QRGenerator() {
             <div className="p-4 bg-white rounded-2xl shadow-lg">
               <img src={qrUrl} alt="QR Code" width={size} height={size} className="max-w-full" />
             </div>
-            <a href={qrUrl} download="qrcode.png" className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl font-medium hover:from-purple-700 hover:to-blue-700 transition-all">
+            <button
+              type="button"
+              onClick={() => {
+                requestAdGatedDownload({
+                  title: 'Download',
+                  action: async () => {
+                    try {
+                      const res = await fetch(qrUrl);
+                      const blob = await res.blob();
+                      downloadBlobNow(blob, 'qrcode.png');
+                    } catch {
+                      downloadUrlNow(qrUrl, 'qrcode.png');
+                    }
+                  },
+                });
+              }}
+              className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl font-medium hover:from-purple-700 hover:to-blue-700 transition-all"
+            >
               ⬇️ Download QR Code
-            </a>
+            </button>
           </div>
         )}
       </div>
@@ -309,7 +335,16 @@ export function FancyText() {
     { name: 'ᵗⁱⁿʸ', fn: t => t.toLowerCase().split('').map(c => 'aᵃbᵇcᶜdᵈeᵉfᶠgᵍhʰiⁱjʲkᵏlˡmᵐnⁿoᵒpᵖrʳsˢtᵗuᵘvᵛwʷxˣyʸzᶻ '.split('').reduce((acc, v, i, a) => i % 2 === 0 ? acc : {...acc, [a[i-1]]: v}, {} as Record<string, string>)[c] || c).join('') },
   ];
 
-  const copy = (text: string, name: string) => { navigator.clipboard.writeText(text); setCopied(name); setTimeout(() => setCopied(''), 2000); };
+  const copy = (text: string, name: string) => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(text);
+        setCopied(name);
+        setTimeout(() => setCopied(''), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="Fancy Text Generator" icon="✨">
@@ -355,7 +390,16 @@ export function TextReverser() {
     { label: 'Flip Upside Down', result: input.split('').reverse().map(c => 'aɐbqcɔdpfɟghɥijʎklɯmnuoOqdbɹsʇnʌʍxʎz '.split('').reduce((acc, v, i, a) => i % 2 === 0 ? acc : {...acc, [a[i-1]]: v}, {} as Record<string, string>)[c] || c).join('') },
   ] : [];
 
-  const copy = (t: string, k: string) => { navigator.clipboard.writeText(t); setCopied(k); setTimeout(() => setCopied(''), 2000); };
+  const copy = (t: string, k: string) => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(t);
+        setCopied(k);
+        setTimeout(() => setCopied(''), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="Text Reverser" icon="🔁">
@@ -401,7 +445,16 @@ export function DuplicateRemover() {
 
   const removed = input ? input.split('\n').length - output.split('\n').length : 0;
   const [copied, setCopied] = useState(false);
-  const copy = () => { navigator.clipboard.writeText(output); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(output);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="Duplicate Line Remover" icon="🗑️">

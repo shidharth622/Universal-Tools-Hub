@@ -1,16 +1,44 @@
+import { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { usePublicData } from '../context/PublicDataContext';
 import { Mail, Phone, Globe } from 'lucide-react';
 
-function PageWrapper({ title, emoji, children }: { title: string; emoji: string; children: React.ReactNode }) {
+function ManagedContent({ page }: { page: Record<string, unknown> }) {
+  const content = String(page.content || '').trim();
+  const updated = String(page.updatedAt || page.lastUpdated || '').trim();
+  return (
+    <>
+      {updated && <p className="text-xs text-gray-400">Last updated: {updated}</p>}
+      {String(page.excerpt || '').trim() && <p>{String(page.excerpt)}</p>}
+      {content.split(/\n{2,}/).filter(Boolean).map(section => {
+        const clean = section.trim();
+        if (clean.startsWith('## ')) return <Heading key={clean}>{clean.replace(/^##\s+/, '')}</Heading>;
+        if (clean.startsWith('- ')) {
+          return (
+            <ul key={clean} className="list-disc pl-5 space-y-1">
+              {clean.split('\n').map(item => <li key={item}>{item.replace(/^-\s+/, '')}</li>)}
+            </ul>
+          );
+        }
+        return <p key={clean}>{clean}</p>;
+      })}
+    </>
+  );
+}
+
+function PageWrapper({ title, emoji, pageId, children }: { title: string; emoji: string; pageId?: string; children: React.ReactNode }) {
   const { darkMode } = useApp();
+  const { legalPages } = usePublicData();
+  const managedPage = pageId ? legalPages[pageId] : null;
+  const managedTitle = typeof managedPage?.title === 'string' && managedPage.title ? managedPage.title : title;
   return (
     <div className="min-h-screen pt-20 pb-8">
       <div className="max-w-3xl mx-auto px-4">
         <div className="mb-8">
-          <h1 className={`text-3xl font-extrabold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{emoji} {title}</h1>
+          <h1 className={`text-3xl font-extrabold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{emoji} {managedTitle}</h1>
         </div>
         <div className={`rounded-2xl border p-6 ${darkMode ? 'bg-gray-800 border-gray-700 text-gray-300' : 'bg-white border-gray-200 text-gray-600'} space-y-4 text-sm leading-relaxed`}>
-          {children}
+          {managedPage?.content ? <ManagedContent page={managedPage} /> : children}
         </div>
       </div>
     </div>
@@ -24,7 +52,7 @@ function Heading({ children }: { children: React.ReactNode }) {
 
 export function AboutPage() {
   return (
-    <PageWrapper title="About Universal Tools Hub" emoji="ℹ️">
+    <PageWrapper title="About Universal Tools Hub" emoji="ℹ️" pageId="about">
       <p>
         <strong>Universal Tools Hub</strong> is a comprehensive online platform offering 100+ free tools for everyone — students, developers, designers, business owners, and more. Our mission is to make powerful tools accessible to everyone, anywhere in the world, for free.
       </p>
@@ -43,15 +71,27 @@ export function AboutPage() {
       <p>Built with modern web technologies including React, TypeScript, and Tailwind CSS. All calculations and processing happen locally in your browser — your data never leaves your device.</p>
       <Heading>Team</Heading>
       <p>We are a passionate team of developers and designers committed to building the best online tools platform. We continuously add new tools and improve existing ones based on user feedback.</p>
+      <Heading>Editorial Standards</Heading>
+      <p>Every tool page explains what the tool does, who it helps, how to use it, examples, limitations, and practical next steps. We review calculator formulas, platform guidance, privacy notes, and tool descriptions before major updates.</p>
+      <Heading>Trust & Privacy</Heading>
+      <p>Most tools run directly in the browser, which keeps user input on the device whenever possible. For APIs such as exchange rates, YouTube metadata, payments, or ads, the relevant setup and privacy notes are documented clearly.</p>
     </PageWrapper>
   );
 }
 
 export function ContactPage() {
   const { darkMode } = useApp();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [subject, setSubject] = useState('General Inquiry');
+  const [message, setMessage] = useState('');
+  const mailtoLink = useMemo(() => {
+    const lines = [`Name: ${name || 'Not provided'}`, `Email: ${email || 'Not provided'}`, '', message || 'Hello Universal Tools Hub team,'];
+    return `mailto:hello@universaltoolshub.com?subject=${encodeURIComponent(`[${subject}] Website message`)}&body=${encodeURIComponent(lines.join('\n'))}`;
+  }, [email, message, name, subject]);
   return (
-    <PageWrapper title="Contact Us" emoji="📧">
-      <p>We'd love to hear from you! Whether you have a question, suggestion, or want to report a bug, feel free to reach out.</p>
+    <PageWrapper title="Contact Us" emoji="📧" pageId="contact">
+      <p>We'd love to hear from you. Use the contact details below or open a pre-filled email draft from this form.</p>
       <Heading>Contact Information</Heading>
       <div className="space-y-3">
         {[
@@ -70,20 +110,20 @@ export function ContactPage() {
       </div>
       <Heading>Send us a Message</Heading>
       <div className="space-y-3">
-        <input type="text" placeholder="Your Name" className={`w-full px-3 py-2.5 rounded-xl border outline-none text-sm focus:ring-2 focus:ring-purple-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-500' : 'bg-gray-50 border-gray-300 text-gray-900 placeholder-gray-400'}`} />
-        <input type="email" placeholder="Your Email" className={`w-full px-3 py-2.5 rounded-xl border outline-none text-sm focus:ring-2 focus:ring-purple-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-500' : 'bg-gray-50 border-gray-300 text-gray-900 placeholder-gray-400'}`} />
-        <select className={`w-full px-3 py-2.5 rounded-xl border outline-none text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'}`}>
-          <option>Subject</option>
+        <input value={name} onChange={event => setName(event.target.value)} type="text" placeholder="Your Name" className={`w-full px-3 py-2.5 rounded-xl border outline-none text-sm focus:ring-2 focus:ring-purple-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-500' : 'bg-gray-50 border-gray-300 text-gray-900 placeholder-gray-400'}`} />
+        <input value={email} onChange={event => setEmail(event.target.value)} type="email" placeholder="Your Email" className={`w-full px-3 py-2.5 rounded-xl border outline-none text-sm focus:ring-2 focus:ring-purple-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-500' : 'bg-gray-50 border-gray-300 text-gray-900 placeholder-gray-400'}`} />
+        <select value={subject} onChange={event => setSubject(event.target.value)} className={`w-full px-3 py-2.5 rounded-xl border outline-none text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'}`}>
           <option>Tool Bug Report</option>
           <option>Feature Request</option>
           <option>Advertise with Us</option>
           <option>Partnership</option>
           <option>General Inquiry</option>
         </select>
-        <textarea rows={4} placeholder="Your message..." className={`w-full px-3 py-2.5 rounded-xl border outline-none text-sm focus:ring-2 focus:ring-purple-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-500' : 'bg-gray-50 border-gray-300 text-gray-900 placeholder-gray-400'}`} />
-        <button className="w-full py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl font-semibold hover:opacity-90 transition-all">
-          Send Message
-        </button>
+        <textarea value={message} onChange={event => setMessage(event.target.value)} rows={4} placeholder="Your message..." className={`w-full px-3 py-2.5 rounded-xl border outline-none text-sm focus:ring-2 focus:ring-purple-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-500' : 'bg-gray-50 border-gray-300 text-gray-900 placeholder-gray-400'}`} />
+        <a href={mailtoLink} className="block w-full rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 py-3 text-center font-semibold text-white transition-all hover:opacity-90">
+          Open Email Draft
+        </a>
+        <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>This form opens your email client. Messages are not stored on this website.</p>
       </div>
     </PageWrapper>
   );
@@ -91,7 +131,7 @@ export function ContactPage() {
 
 export function PrivacyPage() {
   return (
-    <PageWrapper title="Privacy Policy" emoji="🔒">
+    <PageWrapper title="Privacy Policy" emoji="🔒" pageId="privacy">
       <p className="text-xs text-gray-400">Last updated: January 1, 2024</p>
       <p>At Universal Tools Hub, we take your privacy seriously. This Privacy Policy explains how we collect, use, and protect your information when you use our website.</p>
       <Heading>Information We Collect</Heading>
@@ -127,7 +167,7 @@ export function PrivacyPage() {
 
 export function TermsPage() {
   return (
-    <PageWrapper title="Terms of Service" emoji="📜">
+    <PageWrapper title="Terms of Service" emoji="📜" pageId="terms">
       <p className="text-xs text-gray-400">Last updated: January 1, 2024</p>
       <p>By using Universal Tools Hub, you agree to these Terms of Service. Please read them carefully.</p>
       <Heading>Acceptance of Terms</Heading>
@@ -155,7 +195,7 @@ export function TermsPage() {
 
 export function AdPolicyPage() {
   return (
-    <PageWrapper title="Advertising Policy" emoji="📢">
+    <PageWrapper title="Advertising Policy" emoji="📢" pageId="adpolicy">
       <p>Universal Tools Hub displays advertisements to keep our tools free for everyone. This policy explains how advertising works on our platform.</p>
       <Heading>Our Advertising Partner</Heading>
       <p>We partner with Google AdSense to display relevant advertisements. Google uses cookies to serve ads based on your browsing history and preferences.</p>
@@ -172,7 +212,55 @@ export function AdPolicyPage() {
       <Heading>Report Inappropriate Ads</Heading>
       <p>If you see an inappropriate ad, please report it to ads@universaltoolshub.com with a screenshot and the page URL.</p>
       <Heading>Why We Show Ads</Heading>
-      <p>Advertising revenue allows us to maintain and expand our free tool library. We do not charge for any tools and have no premium tier — ads are our only revenue source.</p>
+      <p>Advertising revenue allows us to maintain and expand our free tool library. Free users see ads. Premium users can upgrade for an ad-free experience and direct copy/download actions.</p>
+    </PageWrapper>
+  );
+}
+
+export function RefundPage() {
+  return (
+    <PageWrapper title="Refund Policy" emoji="💳" pageId="refund">
+      <p>Premium subscriptions are billed through the selected payment provider. Refund eligibility depends on payment status, usage, abuse checks, and applicable law.</p>
+      <Heading>Refund Window</Heading>
+      <p>If a duplicate payment, accidental renewal, or technical billing issue occurs, contact support within 7 days with your invoice number and account details.</p>
+      <Heading>Non-Refundable Cases</Heading>
+      <ul className="list-disc pl-5 space-y-1">
+        <li>Heavy usage after successful payment</li>
+        <li>Violation of terms or abuse prevention systems</li>
+        <li>Failure caused by incorrect user configuration or unsupported environments</li>
+      </ul>
+      <Heading>How to Request</Heading>
+      <p>Email billing@universaltoolshub.com with invoice, payment provider, reason, and screenshots if relevant.</p>
+    </PageWrapper>
+  );
+}
+
+export function CookiePage() {
+  return (
+    <PageWrapper title="Cookie Policy" emoji="🍪" pageId="cookies">
+      <p>We use limited cookies and browser storage to keep the site functional, remember preferences, measure usage, and support ads for free users.</p>
+      <Heading>Types of Storage</Heading>
+      <ul className="list-disc pl-5 space-y-1">
+        <li>Local storage for language, dark mode, recent tools, and premium device session</li>
+        <li>Analytics cookies if Google Analytics is configured</li>
+        <li>Advertising cookies from Google AdSense for free-plan users</li>
+      </ul>
+      <Heading>Control</Heading>
+      <p>You can clear browser storage or use your browser privacy controls. Premium users can remove ads from the app experience.</p>
+    </PageWrapper>
+  );
+}
+
+export function DisclaimerPage() {
+  return (
+    <PageWrapper title="Disclaimer" emoji="⚠️" pageId="disclaimer">
+      <p>Universal Tools Hub provides online tools for productivity, estimation, content creation, and utility workflows. Results are informational and should be reviewed before use.</p>
+      <Heading>No Professional Advice</Heading>
+      <p>Finance, health, legal, business, SEO, and AI-generated outputs are not professional advice. Verify important decisions with qualified experts.</p>
+      <Heading>AI Output</Heading>
+      <p>AI-generated content may be inaccurate, incomplete, outdated, or unsuitable for your context. Always review and edit before publishing.</p>
+      <Heading>Third-Party Services</Heading>
+      <p>Payments, ads, analytics, APIs, and external content are provided by third parties and may have their own policies.</p>
     </PageWrapper>
   );
 }

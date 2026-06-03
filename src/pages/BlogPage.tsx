@@ -1,5 +1,5 @@
 import { useApp } from '../context/AppContext';
-import { blogPosts } from '../data/tools';
+import { usePublicData } from '../context/PublicDataContext';
 import { Clock, ChevronRight } from 'lucide-react';
 import AdBanner from '../components/AdBanner';
 
@@ -22,61 +22,78 @@ const categoryBg: Record<string, string> = {
 };
 
 export default function BlogPage() {
-  const { darkMode } = useApp();
+  const { darkMode, navigateToTool, navigateToCategory } = useApp();
+  const { publicBlogPosts, publicTools } = usePublicData();
 
-  const allPosts = [...blogPosts, ...blogPosts].slice(0, 12).map((p, i) => ({
-    ...p,
-    id: String(i + 1),
-    title: i >= blogPosts.length ? p.title + ' — Updated Guide' : p.title,
-  }));
+  const posts = publicBlogPosts.slice(0, 12).map((post, index) => ({ ...post, id: String(post.id || index + 1) }));
 
   return (
     <div className="min-h-screen pt-20 pb-8">
       <div className="max-w-7xl mx-auto px-4">
         <div className="mb-8">
-          <h1 className={`text-3xl font-extrabold ${darkMode ? 'text-white' : 'text-gray-900'}`}>📰 Blog</h1>
-          <p className={`text-sm mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Tips, guides, and insights about online tools, AI, and digital productivity</p>
+          <h1 className={`text-3xl font-extrabold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Blog</h1>
+          <p className={`text-sm mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Practical guides about online tools, growth workflows, and tool-assisted productivity.</p>
         </div>
 
         <AdBanner slot="7777777777" format="horizontal" className="mb-6" />
 
-        {/* Featured Post */}
-        <div className={`rounded-3xl overflow-hidden mb-8 ${darkMode ? 'bg-gray-800' : 'bg-white'} border ${darkMode ? 'border-gray-700' : 'border-gray-200'} shadow-sm`}>
-          <div className={`h-40 bg-gradient-to-r ${categoryColors[allPosts[0].category] || 'from-purple-500 to-blue-500'} flex items-center justify-center`}>
-            <span className="text-6xl">📰</span>
-          </div>
-          <div className="p-6">
-            <div className="flex items-center gap-2 mb-3">
-              <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${categoryBg[allPosts[0].category] || 'bg-gray-100 text-gray-600'}`}>{allPosts[0].category}</span>
-              <span className={`text-xs flex items-center gap-1 ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}><Clock className="w-3 h-3" />{allPosts[0].readTime} read</span>
-              <span className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>{allPosts[0].date}</span>
+        <section className="mb-8 grid grid-cols-1 gap-3 md:grid-cols-4">
+          {[
+            { title: 'Instagram SEO', category: 'instagram', tool: 'instagram-bio', text: 'Bios, captions, hashtags, usernames, and Reels growth.' },
+            { title: 'YouTube Growth', category: 'youtube', tool: 'youtube-title-generator', text: 'Titles, descriptions, tags, thumbnails, and Shorts ideas.' },
+            { title: 'TikTok Growth', category: 'tiktok', tool: 'tiktok-viral-caption-generator', text: 'Trend ideas, viral captions, hashtags, and earnings.' },
+            { title: 'AI Content', category: 'ai', tool: 'ai-caption', text: 'Captions, hooks, scripts, posts, and content repurposing.' },
+          ].map(cluster => (
+            <div key={cluster.title} className={`rounded-2xl border p-4 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+              <h2 className={`text-base font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{cluster.title}</h2>
+              <p className={`mt-1 text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{cluster.text}</p>
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={() => navigateToCategory(cluster.category)} className="text-xs font-semibold text-purple-500 hover:underline">Cluster</button>
+                {publicTools.some(tool => tool.id === cluster.tool) && (
+                  <button type="button" onClick={() => navigateToTool(cluster.tool)} className="text-xs font-semibold text-purple-500 hover:underline">Tool</button>
+                )}
+              </div>
             </div>
-            <h2 className={`text-xl font-bold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>{allPosts[0].title}</h2>
-            <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{allPosts[0].excerpt}</p>
-            <button className="mt-4 flex items-center gap-1 text-sm font-medium text-purple-500 hover:text-purple-600">
-              Read More <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+          ))}
+        </section>
 
-        {/* Blog Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {allPosts.slice(1).map(post => (
-            <div key={post.id} className={`rounded-2xl border transition-all hover:shadow-md cursor-pointer ${darkMode ? 'bg-gray-800 border-gray-700 hover:border-gray-600' : 'bg-white border-gray-200 hover:border-purple-300'}`}>
-              <div className={`h-24 bg-gradient-to-r ${categoryColors[post.category] || 'from-purple-500 to-blue-500'} rounded-t-2xl flex items-center justify-center`}>
+        {posts.length > 0 && (
+          <div className={`mb-8 overflow-hidden rounded-3xl border shadow-sm ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+            <div className={`flex h-40 items-center justify-center bg-gradient-to-r ${categoryColors[posts[0].category] || 'from-purple-500 to-blue-500'}`}>
+              <span className="text-6xl">📰</span>
+            </div>
+            <div className="p-6">
+              <div className="mb-3 flex items-center gap-2">
+                <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${categoryBg[posts[0].category] || 'bg-gray-100 text-gray-600'}`}>{posts[0].category}</span>
+                <span className={`flex items-center gap-1 text-xs ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}><Clock className="h-3 w-3" />{posts[0].readTime} read</span>
+                <span className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>{posts[0].date}</span>
+              </div>
+              <h2 className={`mb-2 text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{posts[0].title}</h2>
+              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{posts[0].excerpt}</p>
+              <button type="button" onClick={() => navigateToCategory('seo')} className="mt-4 flex items-center gap-1 text-sm font-medium text-purple-500 hover:text-purple-600">
+                Explore Guides <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {posts.slice(1).map(post => (
+            <div key={post.id} className={`rounded-2xl border transition-all hover:shadow-md ${darkMode ? 'bg-gray-800 border-gray-700 hover:border-gray-600' : 'bg-white border-gray-200 hover:border-purple-300'}`}>
+              <div className={`flex h-24 items-center justify-center rounded-t-2xl bg-gradient-to-r ${categoryColors[post.category] || 'from-purple-500 to-blue-500'}`}>
                 <span className="text-4xl">📝</span>
               </div>
               <div className="p-5">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${categoryBg[post.category] || 'bg-gray-100 text-gray-600'}`}>{post.category}</span>
-                  <span className={`text-xs flex items-center gap-1 ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}><Clock className="w-3 h-3" />{post.readTime}</span>
+                <div className="mb-2 flex items-center gap-2">
+                  <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${categoryBg[post.category] || 'bg-gray-100 text-gray-600'}`}>{post.category}</span>
+                  <span className={`flex items-center gap-1 text-xs ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}><Clock className="h-3 w-3" />{post.readTime}</span>
                 </div>
-                <h3 className={`font-bold text-sm mb-2 line-clamp-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>{post.title}</h3>
-                <p className={`text-xs line-clamp-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{post.excerpt}</p>
-                <div className="flex items-center justify-between mt-3">
+                <h3 className={`mb-2 line-clamp-2 text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{post.title}</h3>
+                <p className={`line-clamp-2 text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{post.excerpt}</p>
+                <div className="mt-3 flex items-center justify-between">
                   <span className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>{post.date}</span>
-                  <button className="text-xs text-purple-500 hover:text-purple-600 font-medium flex items-center gap-0.5">
-                    Read <ChevronRight className="w-3 h-3" />
+                  <button type="button" onClick={() => navigateToCategory('seo')} className="flex items-center gap-0.5 text-xs font-medium text-purple-500 hover:text-purple-600">
+                    Read <ChevronRight className="h-3 w-3" />
                   </button>
                 </div>
               </div>

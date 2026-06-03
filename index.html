@@ -23,24 +23,23 @@
       property="og:description"
       content="Powerful free online tools for everyone. Calculators, converters, PDF tools, AI tools and more."
     />
-    <meta property="og:image" content="https://YOUR_DOMAIN/logo.png" />
+    <!-- Static shell brand paths mirror src/config/brandAssets.ts. Runtime SEO also reads that central config. -->
+    <meta property="og:image" content="https://universaltoolshub.com/logo.png" />
     <meta property="og:url" content="https://YOUR_DOMAIN/" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Universal Tools Hub" />
     <meta name="twitter:description" content="100+ free online tools. Calculators, converters, AI tools and more." />
-    <meta name="twitter:image" content="https://YOUR_DOMAIN/logo.png" />
+    <meta name="twitter:image" content="https://universaltoolshub.com/logo.png" />
 
     <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
 
-    <!-- Google AdSense — replace ca-pub-XXXXXXXXXXXXXXXX with your publisher ID -->
-   <script async
-src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9666030347549043"
-crossorigin="anonymous"></script>
-
+    <link rel="preload" href="/logo.png" as="image" />
     <link rel="dns-prefetch" href="https://open.er-api.com" />
     <link rel="dns-prefetch" href="https://ipapi.co" />
     <link rel="dns-prefetch" href="https://api.qrserver.com" />
+    <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
@@ -247,123 +246,8 @@ crossorigin="anonymous"></script>
     />
   </head>
   <body>
-    <a class="skip-link" href="#root">Skip to app</a>
-
-    <div class="page">
-      <div class="page-inner">
-        <div class="ad-wrap" role="complementary" aria-label="Advertisement">
-          <p class="ad-label">Ad</p>
-          <div class="ad-slot">
-            <ins
-              class="adsbygoogle"
-              style="display: block; min-height: 90px"
-              data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-              data-ad-slot="0000000000"
-              data-ad-format="auto"
-              data-full-width-responsive="true"
-            ></ins>
-          </div>
-        </div>
-
-        <div class="ad-wrap" role="complementary" aria-label="Advertisement">
-          <p class="ad-label">Ad</p>
-          <div class="ad-slot" style="min-height: 100px">
-            <ins
-              class="adsbygoogle"
-              style="display: block; min-height: 100px"
-              data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-              data-ad-slot="0000000001"
-              data-ad-format="horizontal"
-              data-full-width-responsive="true"
-            ></ins>
-          </div>
-        </div>
-
-        <div id="root"></div>
-
-        <div class="ad-wrap" role="complementary" aria-label="Advertisement">
-          <p class="ad-label">Ad</p>
-          <div class="ad-slot" style="min-height: 120px">
-            <ins
-              class="adsbygoogle"
-              style="display: block; min-height: 120px"
-              data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-              data-ad-slot="0000000002"
-              data-ad-format="auto"
-              data-full-width-responsive="true"
-            ></ins>
-          </div>
-        </div>
-
-        <div class="ad-wrap" role="complementary" aria-label="Advertisement">
-          <p class="ad-label">Ad</p>
-          <div class="ad-slot" style="min-height: 280px">
-            <ins
-              class="adsbygoogle"
-              style="display: block; min-height: 280px"
-              data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-              data-ad-slot="0000000003"
-              data-ad-format="auto"
-              data-full-width-responsive="true"
-            ></ins>
-          </div>
-        </div>
-      </div>
-
-      <footer class="foot" role="contentinfo">
-        Replace <code>ca-pub-XXXXXXXXXXXXXXXX</code>, each <code>data-ad-slot</code>, and <code>YOUR_DOMAIN</code> with
-        your real AdSense + site values before launch.
-      </footer>
-    </div>
-
-    <button type="button" class="theme-fab" id="theme-toggle" aria-label="Toggle color theme" title="Theme">◐</button>
+    <div id="root"></div>
 
     <script type="module" src="/src/main.tsx"></script>
-
-    <script>
-      (function () {
-        var root = document.documentElement;
-        var btn = document.getElementById("theme-toggle");
-        var mq = window.matchMedia("(prefers-color-scheme: dark)");
-
-        function apply(dark) {
-          document.body.classList.toggle("dark", dark);
-          root.style.colorScheme = dark ? "dark" : "light";
-          try {
-            localStorage.setItem("uth-theme", dark ? "dark" : "light");
-          } catch (e) {}
-        }
-
-        var stored = null;
-        try {
-          stored = localStorage.getItem("uth-theme");
-        } catch (e) {}
-        if (stored === "dark" || stored === "light") apply(stored === "dark");
-        else apply(mq.matches);
-
-        mq.addEventListener("change", function (e) {
-          try {
-            if (!localStorage.getItem("uth-theme")) apply(e.matches);
-          } catch (err) {
-            apply(e.matches);
-          }
-        });
-
-        if (btn) {
-          btn.addEventListener("click", function () {
-            apply(!document.body.classList.contains("dark"));
-          });
-        }
-
-        window.addEventListener("load", function () {
-          try {
-            window.adsbygoogle = window.adsbygoogle || [];
-            document.querySelectorAll("ins.adsbygoogle").forEach(function () {
-              window.adsbygoogle.push({});
-            });
-          } catch (e) {}
-        });
-      })();
-    </script>
   </body>
 </html>

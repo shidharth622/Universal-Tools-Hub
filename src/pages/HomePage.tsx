@@ -1,9 +1,18 @@
 import { useState } from 'react';
 import { Zap, Star, ArrowRight, Search, Shield, Globe, Clock, ChevronRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { tools, categories, blogPosts } from '../data/tools';
+import {
+  getFeaturedPublicTools,
+  getNewPublicTools,
+  getPublicPlatformStats,
+  getTrendingPublicTools,
+  usePublicData,
+} from '../context/PublicDataContext';
 import ToolCard from '../components/ToolCard';
 import AdBanner from '../components/AdBanner';
+import HeroExperience from '../components/HeroExperience';
+import HomeIntroVideo from '../components/HomeIntroVideo';
+import { appConfig } from '../config/appConfig';
 
 const jobProfiles = [
   { id: 'student', label: 'Student', icon: '🎓', tools: ['bmi-calculator', 'unit-converter', 'percentage-calculator', 'gpa-calculator', 'word-counter', 'roman-numerals'] },
@@ -17,31 +26,73 @@ const jobProfiles = [
 ];
 
 export default function HomePage() {
-  const { darkMode, t, selectedJob, setSelectedJob, setActivePage, setActiveCategoryId } = useApp();
+  const { darkMode, t, selectedJob, setSelectedJob, navigateToPage, navigateToCategory } = useApp();
+  const { publicTools, publicCategories, publicBlogPosts } = usePublicData();
   const [showAllCategories, setShowAllCategories] = useState(false);
 
-  const featuredTools = tools.filter(t => t.isFeatured).slice(0, 8);
-  const trendingTools = tools.filter(t => t.isTrending).slice(0, 8);
-  const newTools = tools.filter(t => t.isNew).slice(0, 6);
+  const platformStats = getPublicPlatformStats(publicTools, publicCategories);
+  const featuredTools = getFeaturedPublicTools(publicTools, 8);
+  const trendingTools = getTrendingPublicTools(publicTools, 8);
+  const newTools = getNewPublicTools(publicTools, 6);
 
   const selectedProfile = jobProfiles.find(j => j.id === selectedJob);
   const recommendedTools = selectedProfile
-    ? tools.filter(t => selectedProfile.tools.includes(t.id))
+    ? publicTools.filter(t => selectedProfile.tools.includes(t.id))
     : [];
 
-  const displayedCategories = showAllCategories ? categories : categories.slice(0, 8);
+  const homepageCategories = [
+    ...publicCategories.filter(category => category.id === 'ai-image-studio'),
+    ...publicCategories.filter(category => category.id === 'video-generation-editing-tools'),
+    ...publicCategories.filter(category => category.id === 'image-generation-tools'),
+    ...publicCategories.filter(category => !['ai-image-studio', 'video-generation-editing-tools', 'image-generation-tools'].includes(category.id)),
+  ];
+  const displayedCategories = showAllCategories ? homepageCategories : homepageCategories.slice(0, 8);
 
   const stats = [
-    { label: 'Free Tools', value: '100+', icon: '🛠' },
-    { label: 'Happy Users', value: '1M+', icon: '😊' },
-    { label: 'Countries', value: '150+', icon: '🌍' },
-    { label: 'Languages', value: '12+', icon: '🗣' },
+    { label: 'Tools', value: `${platformStats.totalTools}+`, icon: 'T' },
+    { label: 'Categories', value: `${platformStats.totalCategories}+`, icon: 'C' },
+    { label: 'Local-first', value: `${platformStats.localFirst}+`, icon: 'L' },
+    { label: 'API-ready', value: `${platformStats.apiReady}+`, icon: 'A' },
   ];
 
   return (
-    <div className="min-h-screen pt-16">
+    <div className="premium-home min-h-screen pt-16">
+      <HomeIntroVideo darkMode={darkMode} />
+      <HeroExperience stats={stats} />
+
+      <section className={`relative overflow-hidden py-10 ${darkMode ? 'bg-transparent' : 'bg-white'}`}>
+        <div className="mx-auto max-w-7xl px-4">
+          <div className={`grid gap-4 rounded-3xl border p-5 shadow-2xl lg:grid-cols-[1.2fr_0.8fr] ${
+            darkMode ? 'border-white/10 bg-slate-950/70 text-white shadow-cyan-950/20' : 'border-slate-200 bg-white/90 text-slate-950 shadow-slate-200/80'
+          }`}>
+            <div>
+              <div className="mb-3 inline-flex rounded-full bg-cyan-500/10 px-3 py-1 text-xs font-black uppercase tracking-[0.16em] text-cyan-500">
+                Dynamic platform layer
+              </div>
+              <h2 className="text-2xl font-black sm:text-3xl">{appConfig.heroTitle}</h2>
+              <p className={`mt-3 max-w-3xl text-sm leading-6 ${darkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                {appConfig.heroSubtitle}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                ['Registry driven', 'Search, categories, related tools'],
+                ['Brand ready', 'One config controls logos'],
+                ['Honest APIs', 'No fake live data'],
+                ['Assistant aware', 'Tool discovery + local mode'],
+              ].map(([title, text]) => (
+                <div key={title} className={`rounded-2xl border p-3 ${darkMode ? 'border-white/10 bg-white/[0.04]' : 'border-slate-200 bg-slate-50'}`}>
+                  <div className="text-sm font-black">{title}</div>
+                  <div className={`mt-1 text-xs ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>{text}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Hero Section */}
-      <section className={`relative overflow-hidden ${darkMode ? 'bg-gray-900' : 'bg-gradient-to-br from-slate-50 via-purple-50 to-blue-50'}`}>
+      <section className={`hidden relative overflow-hidden ${darkMode ? 'bg-gray-900' : 'bg-gradient-to-br from-slate-50 via-purple-50 to-blue-50'}`}>
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute -top-40 -right-40 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl" />
           <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl" />
@@ -62,11 +113,11 @@ export default function HomePage() {
             {t('description')}
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <button onClick={() => setActivePage('tools')}
+            <button onClick={() => navigateToPage('tools')}
               className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-2xl font-bold text-lg hover:from-purple-700 hover:to-blue-700 transition-all hover:scale-105 shadow-xl shadow-purple-500/20">
               {t('exploreAll')} <ArrowRight className="w-5 h-5" />
             </button>
-            <button onClick={() => setActivePage('trending')}
+            <button onClick={() => navigateToPage('trending')}
               className={`inline-flex items-center gap-2 px-8 py-4 rounded-2xl font-bold text-lg transition-all hover:scale-105 ${darkMode ? 'bg-gray-800 text-white border border-gray-700' : 'bg-white text-gray-900 border border-gray-200 shadow-lg'}`}>
               <Zap className="w-5 h-5 text-orange-500" /> {t('trending')}
             </button>
@@ -92,29 +143,29 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex items-center justify-between mb-8">
             <h2 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Browse by Category</h2>
-            <button onClick={() => setActivePage('tools')} className="text-sm text-purple-500 hover:text-purple-600 font-medium flex items-center gap-1">
+            <button onClick={() => navigateToPage('tools')} className="text-sm text-purple-500 hover:text-purple-600 font-medium flex items-center gap-1">
               {t('viewAll')} <ChevronRight className="w-4 h-4" />
             </button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {displayedCategories.map(cat => (
               <button key={cat.id}
-                onClick={() => { setActiveCategoryId(cat.id); setActivePage('category'); }}
-                className={`group flex items-center gap-3 p-4 rounded-2xl border transition-all hover:scale-[1.02] hover:shadow-lg ${darkMode ? 'bg-gray-800 border-gray-700 hover:border-purple-500/50' : 'bg-gray-50 border-gray-200 hover:border-purple-300 hover:bg-purple-50/50'}`}>
+                onClick={() => navigateToCategory(cat.id)}
+                className={`category-3d-item tilt-touch group flex items-center gap-3 p-4 rounded-2xl border transition-all hover:scale-[1.02] hover:shadow-lg ${darkMode ? 'bg-gray-800 border-gray-700 hover:border-purple-500/50' : 'bg-gray-50 border-gray-200 hover:border-purple-300 hover:bg-purple-50/50'}`}>
                 <div className={`text-3xl w-12 h-12 rounded-xl bg-gradient-to-br ${cat.color} flex items-center justify-center flex-shrink-0`}>
                   <span className="text-xl">{cat.icon}</span>
                 </div>
                 <div className="text-left">
                   <div className={`font-semibold text-sm ${darkMode ? 'text-white' : 'text-gray-800'}`}>{cat.name}</div>
-                  <div className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{tools.filter(t => t.category === cat.id).length} tools</div>
+                  <div className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{publicTools.filter(t => t.category === cat.id || t.categorySlug === cat.id).length} tools</div>
                 </div>
               </button>
             ))}
           </div>
-          {!showAllCategories && categories.length > 8 && (
+          {!showAllCategories && homepageCategories.length > 8 && (
             <div className="text-center mt-4">
               <button onClick={() => setShowAllCategories(true)} className="text-sm text-purple-500 hover:text-purple-600 font-medium">
-                Show all {categories.length} categories
+                Show all {homepageCategories.length} categories
               </button>
             </div>
           )}
@@ -132,7 +183,7 @@ export default function HomePage() {
             {jobProfiles.map(job => (
               <button key={job.id}
                 onClick={() => setSelectedJob(selectedJob === job.id ? '' : job.id)}
-                className={`flex items-center gap-2 px-5 py-3 rounded-2xl font-medium text-sm transition-all hover:scale-105 ${selectedJob === job.id ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg shadow-purple-500/20' : darkMode ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' : 'bg-white text-gray-600 hover:bg-purple-50 border border-gray-200'}`}>
+                className={`btn-3d tilt-touch flex items-center gap-2 px-5 py-3 rounded-2xl font-medium text-sm transition-all hover:scale-105 ${selectedJob === job.id ? 'is-selected bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg shadow-purple-500/20' : darkMode ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' : 'bg-white text-gray-600 hover:bg-purple-50 border border-gray-200'}`}>
                 <span className="text-lg">{job.icon}</span>
                 {t(job.id) || job.label}
               </button>
@@ -159,7 +210,7 @@ export default function HomePage() {
               <Star className="w-5 h-5 text-yellow-500" />
               <h2 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{t('featuredTools')}</h2>
             </div>
-            <button onClick={() => setActivePage('tools')} className="text-sm text-purple-500 hover:text-purple-600 font-medium flex items-center gap-1">
+            <button onClick={() => navigateToPage('tools')} className="text-sm text-purple-500 hover:text-purple-600 font-medium flex items-center gap-1">
               {t('viewAll')} <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -179,7 +230,7 @@ export default function HomePage() {
               <Zap className="w-5 h-5 text-orange-500" />
               <h2 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{t('trendingTools')}</h2>
             </div>
-            <button onClick={() => setActivePage('trending')} className="text-sm text-purple-500 hover:text-purple-600 font-medium flex items-center gap-1">
+            <button onClick={() => navigateToPage('trending')} className="text-sm text-purple-500 hover:text-purple-600 font-medium flex items-center gap-1">
               {t('viewAll')} <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -200,7 +251,7 @@ export default function HomePage() {
               { step: '3', title: t('step3'), desc: 'Get accurate results instantly. Copy, download or share!', icon: <Zap className="w-8 h-8" /> },
             ].map(({ step, title, desc, icon }) => (
               <div key={step} className="text-center">
-                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-white mx-auto mb-4 shadow-lg shadow-purple-500/20">
+                <div className="icon-3d w-20 h-20 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-white mx-auto mb-4 shadow-lg shadow-purple-500/20">
                   {icon}
                 </div>
                 <div className={`text-xs font-bold tracking-widest uppercase mb-2 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`}>Step {step}</div>
@@ -223,7 +274,7 @@ export default function HomePage() {
               { title: t('free'), desc: 'All tools are completely free forever', icon: '🎁', color: 'from-blue-400 to-cyan-500' },
               { title: t('nInstall'), desc: 'Works directly in any browser, any device', icon: '🌐', color: 'from-purple-400 to-violet-500' },
             ].map(({ title, desc, icon, color }) => (
-              <div key={title} className={`rounded-2xl p-6 text-center ${darkMode ? 'bg-gray-700' : 'bg-white'} shadow-sm`}>
+              <div key={title} className={`panel-3d tilt-touch rounded-2xl p-6 text-center ${darkMode ? 'bg-gray-700' : 'bg-white'} shadow-sm`}>
                 <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center text-2xl mx-auto mb-3`}>
                   {icon}
                 </div>
@@ -244,7 +295,7 @@ export default function HomePage() {
                 <span className="text-xl">🆕</span>
                 <h2 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{t('newArrivals')}</h2>
               </div>
-              <button onClick={() => setActivePage('new')} className="text-sm text-purple-500 hover:text-purple-600 font-medium flex items-center gap-1">
+              <button onClick={() => navigateToPage('new')} className="text-sm text-purple-500 hover:text-purple-600 font-medium flex items-center gap-1">
                 {t('viewAll')} <ChevronRight className="w-4 h-4" />
               </button>
             </div>
@@ -260,13 +311,13 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex items-center justify-between mb-8">
             <h2 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>📰 Latest Articles</h2>
-            <button onClick={() => setActivePage('blog')} className="text-sm text-purple-500 hover:text-purple-600 font-medium flex items-center gap-1">
+            <button onClick={() => navigateToPage('blog')} className="text-sm text-purple-500 hover:text-purple-600 font-medium flex items-center gap-1">
               View All <ChevronRight className="w-4 h-4" />
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {blogPosts.slice(0, 3).map(post => (
-              <div key={post.id} className={`rounded-2xl p-5 border transition-all hover:shadow-md ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-200'}`}>
+            {publicBlogPosts.slice(0, 3).map(post => (
+              <div key={post.id} className={`panel-3d tilt-touch rounded-2xl p-5 border transition-all hover:shadow-md ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-200'}`}>
                 <div className="flex items-center gap-2 mb-3">
                   <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${darkMode ? 'bg-purple-900/50 text-purple-300' : 'bg-purple-100 text-purple-700'}`}>{post.category}</span>
                   <span className={`text-xs flex items-center gap-1 ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}><Clock className="w-3 h-3" />{post.readTime}</span>

@@ -5,11 +5,19 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "seo:generate": "node scripts/generate-seo-files.mjs",
+    "typecheck": "tsc --noEmit",
+    "formulas:check": "node scripts/verify-tool-formulas.mjs",
+    "test": "npm run formulas:check",
+    "audit:tools": "node scripts/generate-tool-validation-report.mjs",
+    "verify": "npm run typecheck && npm run formulas:check && npm run seo:generate && npm run build",
     "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@google/genai": "^2.7.0",
     "clsx": "2.1.1",
+    "firebase": "^10.11.0",
     "lucide-react": "^1.14.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.7.284",
@@ -17,6 +25,7 @@
     "react-dom": "19.2.6",
     "react-router-dom": "^7.15.0",
     "recharts": "^3.8.1",
+    "stripe": "^18.4.0",
     "tailwind-merge": "3.4.0"
   },
   "devDependencies": {

@@ -1,8 +1,12 @@
 import { useApp } from '../context/AppContext';
-import { categories } from '../data/tools';
+import { usePublicData } from '../context/PublicDataContext';
+import BrandLogo from './brand/BrandLogo';
+
+const ADMIN_PANEL_ENABLED = ((import.meta as any).env?.VITE_ENABLE_ADMIN_PANEL as string | undefined) === 'true';
 
 export default function Footer() {
-  const { darkMode, t, setActivePage, setActiveCategoryId, setActiveToolId } = useApp();
+  const { darkMode, t, navigateToPage, navigateToCategory, navigateToTool } = useApp();
+  const { publicCategories } = usePublicData();
 
   const toolLinks = [
     { label: 'Basic Calculator', page: 'tool', toolId: 'basic-calculator' },
@@ -16,18 +20,13 @@ export default function Footer() {
   ];
 
   return (
-    <footer className={`${darkMode ? 'bg-gray-900 border-gray-800' : 'bg-gray-50 border-gray-200'} border-t`}>
+    <footer className={`site-footer-3d ${darkMode ? 'bg-gray-900 border-gray-800' : 'bg-gray-50 border-gray-200'} border-t`}>
       <div className="max-w-7xl mx-auto px-4 py-12">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 mb-8">
           {/* Brand */}
           <div className="col-span-2 sm:col-span-1">
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
-                <span className="text-white text-sm">🛠</span>
-              </div>
-              <span className={`font-bold text-sm bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent`}>
-                Universal Tools Hub
-              </span>
+              <BrandLogo variant="footer" theme="auto" size="sm" textClassName="max-w-[11rem]" />
             </div>
             <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'} leading-relaxed`}>
               {t('footerDesc')}
@@ -40,8 +39,8 @@ export default function Footer() {
             <ul className="space-y-1.5">
               {toolLinks.map(link => (
                 <li key={link.toolId}>
-                  <button onClick={() => { setActiveToolId(link.toolId); setActivePage('tool'); }}
-                    className={`text-xs transition-colors ${darkMode ? 'text-gray-400 hover:text-purple-400' : 'text-gray-500 hover:text-purple-600'}`}>
+                  <button onClick={() => navigateToTool(link.toolId)}
+                    className={`footer-3d-link text-xs transition-colors ${darkMode ? 'text-gray-400 hover:text-purple-400' : 'text-gray-500 hover:text-purple-600'}`}>
                     {link.label}
                   </button>
                 </li>
@@ -53,10 +52,10 @@ export default function Footer() {
           <div>
             <h4 className={`font-semibold text-sm mb-3 ${darkMode ? 'text-white' : 'text-gray-900'}`}>Categories</h4>
             <ul className="space-y-1.5">
-              {categories.slice(0, 8).map(cat => (
+              {publicCategories.slice(0, 8).map(cat => (
                 <li key={cat.id}>
-                  <button onClick={() => { setActiveCategoryId(cat.id); setActivePage('category'); }}
-                    className={`text-xs transition-colors flex items-center gap-1 ${darkMode ? 'text-gray-400 hover:text-purple-400' : 'text-gray-500 hover:text-purple-600'}`}>
+                  <button onClick={() => navigateToCategory(cat.id)}
+                    className={`footer-3d-link text-xs transition-colors flex items-center gap-1 ${darkMode ? 'text-gray-400 hover:text-purple-400' : 'text-gray-500 hover:text-purple-600'}`}>
                     {cat.icon} {cat.name}
                   </button>
                 </li>
@@ -71,15 +70,21 @@ export default function Footer() {
               {[
                 { label: t('about'), page: 'about' },
                 { label: t('blog'), page: 'blog' },
+                { label: 'Help', page: 'help' },
                 { label: t('contact'), page: 'contact' },
-                { label: 'Admin', page: 'admin' },
+                { label: 'Login', page: 'login' },
+                { label: 'Signup', page: 'signup' },
+                ...(ADMIN_PANEL_ENABLED ? [{ label: 'Admin', page: 'admin' }] : []),
                 { label: t('privacy'), page: 'privacy' },
                 { label: t('terms'), page: 'terms' },
+                { label: 'Refund Policy', page: 'refund' },
+                { label: 'Cookie Policy', page: 'cookies' },
+                { label: 'Disclaimer', page: 'disclaimer' },
                 { label: t('adPolicy'), page: 'adpolicy' },
               ].map(item => (
                 <li key={item.page}>
-                  <button onClick={() => setActivePage(item.page)}
-                    className={`text-xs transition-colors ${darkMode ? 'text-gray-400 hover:text-purple-400' : 'text-gray-500 hover:text-purple-600'}`}>
+                  <button onClick={() => navigateToPage(item.page)}
+                    className={`footer-3d-link text-xs transition-colors ${darkMode ? 'text-gray-400 hover:text-purple-400' : 'text-gray-500 hover:text-purple-600'}`}>
                     {item.label}
                   </button>
                 </li>
@@ -98,8 +103,8 @@ export default function Footer() {
               { label: t('terms'), page: 'terms' },
               { label: t('adPolicy'), page: 'adpolicy' },
             ].map(item => (
-              <button key={item.page} onClick={() => setActivePage(item.page)}
-                className={`text-xs ${darkMode ? 'text-gray-500 hover:text-purple-400' : 'text-gray-400 hover:text-purple-600'}`}>
+              <button key={item.page} onClick={() => navigateToPage(item.page)}
+                className={`footer-3d-link text-xs ${darkMode ? 'text-gray-500 hover:text-purple-400' : 'text-gray-400 hover:text-purple-600'}`}>
                 {item.label}
               </button>
             ))}

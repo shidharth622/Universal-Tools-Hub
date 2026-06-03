@@ -1,27 +1,40 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import { useApp } from '../context/AppContext';
+import { ModernToolWrapper as ToolWrapper } from '../components/tools/ModernToolWrapper';
 import { ensurePdfWorker, pdfjsLib } from '../lib/pdfjsSetup';
-
-function ToolWrapper({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
-  const { darkMode } = useApp();
-  return (
-    <div className={`rounded-2xl border p-4 sm:p-6 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} shadow-sm`}>
-      <h2 className={`text-lg sm:text-xl font-bold mb-4 sm:mb-6 flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-        <span className="text-2xl">{icon}</span> {title}
-      </h2>
-      {children}
-    </div>
-  );
-}
+import { downloadBlobNow, requestAdGatedBlobDownload, requestAdGatedDownload } from '../utils/download';
 
 function downloadBlob(blob: Blob, name: string) {
-  const a = document.createElement('a');
-  const url = URL.createObjectURL(blob);
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
+  requestAdGatedBlobDownload(blob, name, 'Download');
+}
+
+function pdfBytesBlobPart(bytes: Uint8Array) {
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
+function clamp(n: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, n));
+}
+
+function useBlobUrl() {
+  const [url, setUrl] = useState<string | null>(null);
+  const urlRef = useRef<string | null>(null);
+
+  const setFromBlob = useCallback((blob: Blob | null) => {
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    const next = blob ? URL.createObjectURL(blob) : null;
+    urlRef.current = next;
+    setUrl(next);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    };
+  }, []);
+
+  return { url, setFromBlob };
 }
 
 function fileInputClass(darkMode: boolean) {
@@ -33,12 +46,16 @@ export function PDFMerge() {
   const { darkMode } = useApp();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const { url: outUrl, setFromBlob: setOutFromBlob } = useBlobUrl();
 
   const onFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files?.length) return;
     setErr('');
     setBusy(true);
+    setOutBlob(null);
+    setOutFromBlob(null);
     try {
       const out = await PDFDocument.create();
       for (let i = 0; i < files.length; i++) {
@@ -49,7 +66,9 @@ export function PDFMerge() {
         pages.forEach(p => out.addPage(p));
       }
       const bytes = await out.save();
-      downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'merged.pdf');
+      const blob = new Blob([pdfBytesBlobPart(bytes)], { type: 'application/pdf' });
+      setOutBlob(blob);
+      setOutFromBlob(blob);
     } catch {
       setErr('Could not merge PDFs. Check files are valid PDFs.');
     } finally {
@@ -63,6 +82,15 @@ export function PDFMerge() {
       <input type="file" accept="application/pdf" multiple className={fileInputClass(darkMode)} onChange={onFiles} disabled={busy} />
       {busy && <p className="text-sm text-purple-500 mt-2">Working…</p>}
       {err && <p className="text-sm text-red-500 mt-2">{err}</p>}
+      {outUrl && (
+        <div className="mt-4 space-y-3">
+          <div className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Preview</div>
+          <iframe title="Merged PDF preview" src={outUrl} className={`w-full h-96 rounded-xl border ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`} />
+          <button type="button" onClick={() => outBlob && downloadBlob(outBlob, 'merged.pdf')} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium">
+            Download merged PDF
+          </button>
+        </div>
+      )}
     </ToolWrapper>
   );
 }
@@ -72,6 +100,9 @@ export function PDFSplit() {
   const [range, setRange] = useState('1-1');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const [outName, setOutName] = useState('split.pdf');
+  const { url: outUrl, setFromBlob: setOutFromBlob } = useBlobUrl();
 
   const parseRange = (s: string, max: number): number[] | null => {
     const t = s.trim();
@@ -88,6 +119,8 @@ export function PDFSplit() {
     if (!f) return;
     setErr('');
     setBusy(true);
+    setOutBlob(null);
+    setOutFromBlob(null);
     try {
       const buf = await f.arrayBuffer();
       const src = await PDFDocument.load(buf);
@@ -103,7 +136,10 @@ export function PDFSplit() {
       pages.forEach(p => out.addPage(p));
       const bytes = await out.save();
       const name = f.name.replace(/\.pdf$/i, '') + `-pages-${range.replace(/\s/g, '')}.pdf`;
-      downloadBlob(new Blob([bytes], { type: 'application/pdf' }), name);
+      const blob = new Blob([pdfBytesBlobPart(bytes)], { type: 'application/pdf' });
+      setOutName(name);
+      setOutBlob(blob);
+      setOutFromBlob(blob);
     } catch {
       setErr('Could not split PDF.');
     } finally {
@@ -119,6 +155,15 @@ export function PDFSplit() {
       <input type="file" accept="application/pdf" className={fileInputClass(darkMode)} onChange={onFile} disabled={busy} />
       {busy && <p className="text-sm text-purple-500 mt-2">Working…</p>}
       {err && <p className="text-sm text-red-500 mt-2">{err}</p>}
+      {outUrl && (
+        <div className="mt-4 space-y-3">
+          <div className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Preview</div>
+          <iframe title="Split PDF preview" src={outUrl} className={`w-full h-96 rounded-xl border ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`} />
+          <button type="button" onClick={() => outBlob && downloadBlob(outBlob, outName)} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium">
+            Download split PDF
+          </button>
+        </div>
+      )}
     </ToolWrapper>
   );
 }
@@ -127,12 +172,16 @@ export function ImageToPDF() {
   const { darkMode } = useApp();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const { url: outUrl, setFromBlob: setOutFromBlob } = useBlobUrl();
 
   const onFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files?.length) return;
     setErr('');
     setBusy(true);
+    setOutBlob(null);
+    setOutFromBlob(null);
     try {
       const pdf = await PDFDocument.create();
       for (let i = 0; i < files.length; i++) {
@@ -149,7 +198,9 @@ export function ImageToPDF() {
         page.drawImage(img, { x: 0, y: 0, width, height });
       }
       const out = await pdf.save();
-      downloadBlob(new Blob([out], { type: 'application/pdf' }), 'images.pdf');
+      const blob = new Blob([pdfBytesBlobPart(out)], { type: 'application/pdf' });
+      setOutBlob(blob);
+      setOutFromBlob(blob);
     } catch {
       setErr('Use PNG or JPG/JPEG images.');
     } finally {
@@ -163,6 +214,15 @@ export function ImageToPDF() {
       <input type="file" accept="image/png,image/jpeg" multiple className={fileInputClass(darkMode)} onChange={onFiles} disabled={busy} />
       {busy && <p className="text-sm text-purple-500 mt-2">Working…</p>}
       {err && <p className="text-sm text-red-500 mt-2">{err}</p>}
+      {outUrl && (
+        <div className="mt-4 space-y-3">
+          <div className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Preview</div>
+          <iframe title="Images PDF preview" src={outUrl} className={`w-full h-96 rounded-xl border ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`} />
+          <button type="button" onClick={() => outBlob && downloadBlob(outBlob, 'images.pdf')} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium">
+            Download PDF
+          </button>
+        </div>
+      )}
     </ToolWrapper>
   );
 }
@@ -176,33 +236,38 @@ export function PDFToImage() {
     const f = e.target.files?.[0];
     if (!f) return;
     setErr('');
-    setBusy(true);
-    try {
-      ensurePdfWorker();
-      const data = new Uint8Array(await f.arrayBuffer());
-      const pdf = await pdfjsLib.getDocument({ data }).promise;
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const scale = 2;
-        const viewport = page.getViewport({ scale });
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('canvas');
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        await page.render({ canvasContext: ctx, viewport }).promise;
-        await new Promise<void>(resolve => {
-          canvas.toBlob(blob => {
-            if (blob) downloadBlob(blob, `page-${i}.png`);
-            resolve();
-          }, 'image/png');
-        });
-      }
-    } catch {
-      setErr('Could not render PDF. Try another file.');
-    } finally {
-      setBusy(false);
-    }
+    requestAdGatedDownload({
+      title: 'Download',
+      action: async () => {
+        setBusy(true);
+        try {
+          ensurePdfWorker();
+          const data = new Uint8Array(await f.arrayBuffer());
+          const pdf = await pdfjsLib.getDocument({ data }).promise;
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const scale = 2;
+            const viewport = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('canvas');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+            await new Promise<void>(resolve => {
+              canvas.toBlob(blob => {
+                if (blob) downloadBlobNow(blob, `page-${i}.png`);
+                resolve();
+              }, 'image/png');
+            });
+          }
+        } catch {
+          setErr('Could not render PDF. Try another file.');
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   };
 
   return (
@@ -220,12 +285,17 @@ export function PDFWatermark() {
   const [text, setText] = useState('CONFIDENTIAL');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const [outName, setOutName] = useState('watermarked.pdf');
+  const { url: outUrl, setFromBlob: setOutFromBlob } = useBlobUrl();
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f || !text.trim()) return;
     setErr('');
     setBusy(true);
+    setOutBlob(null);
+    setOutFromBlob(null);
     try {
       const buf = await f.arrayBuffer();
       const pdf = await PDFDocument.load(buf);
@@ -242,7 +312,11 @@ export function PDFWatermark() {
         });
       }
       const out = await pdf.save();
-      downloadBlob(new Blob([out], { type: 'application/pdf' }), f.name.replace(/\.pdf$/i, '') + '-watermarked.pdf');
+      const name = f.name.replace(/\.pdf$/i, '') + '-watermarked.pdf';
+      const blob = new Blob([pdfBytesBlobPart(out)], { type: 'application/pdf' });
+      setOutName(name);
+      setOutBlob(blob);
+      setOutFromBlob(blob);
     } catch {
       setErr('Could not watermark PDF.');
     } finally {
@@ -256,6 +330,15 @@ export function PDFWatermark() {
       <input type="file" accept="application/pdf" className={fileInputClass(darkMode)} onChange={onFile} disabled={busy} />
       {busy && <p className="text-sm text-purple-500 mt-2">Working…</p>}
       {err && <p className="text-sm text-red-500 mt-2">{err}</p>}
+      {outUrl && (
+        <div className="mt-4 space-y-3">
+          <div className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Preview</div>
+          <iframe title="Watermarked PDF preview" src={outUrl} className={`w-full h-96 rounded-xl border ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`} />
+          <button type="button" onClick={() => outBlob && downloadBlob(outBlob, outName)} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium">
+            Download watermarked PDF
+          </button>
+        </div>
+      )}
     </ToolWrapper>
   );
 }
@@ -265,12 +348,17 @@ export function PDFRotate() {
   const [angle, setAngle] = useState<90 | 180 | 270>(90);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const [outName, setOutName] = useState('rotated.pdf');
+  const { url: outUrl, setFromBlob: setOutFromBlob } = useBlobUrl();
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
     setErr('');
     setBusy(true);
+    setOutBlob(null);
+    setOutFromBlob(null);
     try {
       const buf = await f.arrayBuffer();
       const pdf = await PDFDocument.load(buf);
@@ -279,7 +367,11 @@ export function PDFRotate() {
         page.setRotation(degrees((cur + angle) % 360));
       }
       const out = await pdf.save();
-      downloadBlob(new Blob([out], { type: 'application/pdf' }), f.name.replace(/\.pdf$/i, '') + '-rotated.pdf');
+      const name = f.name.replace(/\.pdf$/i, '') + '-rotated.pdf';
+      const blob = new Blob([pdfBytesBlobPart(out)], { type: 'application/pdf' });
+      setOutName(name);
+      setOutBlob(blob);
+      setOutFromBlob(blob);
     } catch {
       setErr('Could not rotate PDF.');
     } finally {
@@ -299,6 +391,15 @@ export function PDFRotate() {
       <input type="file" accept="application/pdf" className={fileInputClass(darkMode)} onChange={onFile} disabled={busy} />
       {busy && <p className="text-sm text-purple-500 mt-2">Working…</p>}
       {err && <p className="text-sm text-red-500 mt-2">{err}</p>}
+      {outUrl && (
+        <div className="mt-4 space-y-3">
+          <div className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Preview</div>
+          <iframe title="Rotated PDF preview" src={outUrl} className={`w-full h-96 rounded-xl border ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`} />
+          <button type="button" onClick={() => outBlob && downloadBlob(outBlob, outName)} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium">
+            Download rotated PDF
+          </button>
+        </div>
+      )}
     </ToolWrapper>
   );
 }
@@ -327,8 +428,10 @@ export function ImageCompressor() {
   const { src, natural, loadFile } = useImageToCanvas();
   const [q, setQ] = useState(0.82);
   const [busy, setBusy] = useState(false);
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const { url: outUrl, setFromBlob: setOutFromBlob } = useBlobUrl();
 
-  const run = () => {
+  const make = useCallback(() => {
     if (!src) return;
     setBusy(true);
     const img = new Image();
@@ -340,25 +443,60 @@ export function ImageCompressor() {
       ctx.drawImage(img, 0, 0);
       canvas.toBlob(
         blob => {
-          if (blob) downloadBlob(blob, 'compressed.jpg');
           setBusy(false);
+          if (!blob) return;
+          setOutBlob(blob);
+          setOutFromBlob(blob);
         },
         'image/jpeg',
         q
       );
     };
     img.src = src;
-  };
+  }, [q, src, setOutFromBlob]);
+
+  useEffect(() => {
+    if (!src) return;
+    setOutBlob(null);
+    setOutFromBlob(null);
+    const t = window.setTimeout(make, 250);
+    return () => window.clearTimeout(t);
+  }, [make, q, src, setOutFromBlob]);
 
   return (
     <ToolWrapper title="Image Compressor" icon="🗜️">
-      <input type="file" accept="image/*" className={fileInputClass(darkMode)} onChange={e => e.target.files?.[0] && loadFile(e.target.files[0])} />
+      <input
+        type="file"
+        accept="image/*"
+        className={fileInputClass(darkMode)}
+        onChange={e => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          loadFile(f);
+        }}
+      />
       {natural.w > 0 && <p className={`text-xs mt-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{natural.w}×{natural.h}px</p>}
       <label className={`mt-3 block text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>JPEG quality: {Math.round(q * 100)}%</label>
       <input type="range" min={0.3} max={0.95} step={0.01} value={q} onChange={e => setQ(parseFloat(e.target.value))} className="w-full" />
-      <button type="button" onClick={run} disabled={!src || busy} className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium disabled:opacity-50">
-        Download JPEG
-      </button>
+      {src && (
+        <div className="mt-4 space-y-3">
+          <div className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Preview</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className={`rounded-xl border p-3 ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`}>
+              <div className={`text-xs mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Original</div>
+              <img src={src} alt="" className="max-h-56 w-auto rounded-lg mx-auto block" />
+            </div>
+            <div className={`rounded-xl border p-3 ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`}>
+              <div className={`text-xs mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Compressed</div>
+              {busy && <div className="text-sm text-purple-500">Working…</div>}
+              {outUrl && !busy && <img src={outUrl} alt="" className="max-h-56 w-auto rounded-lg mx-auto block" />}
+            </div>
+          </div>
+          <button type="button" onClick={() => outBlob && downloadBlob(outBlob, 'compressed.jpg')} disabled={!outBlob || busy} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium disabled:opacity-50">
+            Download JPEG
+          </button>
+        </div>
+      )}
     </ToolWrapper>
   );
 }
@@ -369,8 +507,12 @@ export function ImageResizer() {
   const [w, setW] = useState('');
   const [h, setH] = useState('');
   const [lock, setLock] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const [outSize, setOutSize] = useState<{ w: number; h: number } | null>(null);
+  const { url: outUrl, setFromBlob: setOutFromBlob } = useBlobUrl();
 
-  const apply = () => {
+  const getDims = useCallback(() => {
     if (!src) return;
     let nw = parseInt(w, 10);
     let nh = parseInt(h, 10);
@@ -380,17 +522,39 @@ export function ImageResizer() {
       if (nh && !nw) nw = Math.round((nh / natural.h) * natural.w);
     }
     if (!nw || !nh) return;
+    return { nw, nh };
+  }, [h, lock, natural.h, natural.w, src, w]);
+
+  const make = useCallback(() => {
+    const dims = getDims();
+    if (!src || !dims) return;
+    setBusy(true);
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      canvas.width = nw;
-      canvas.height = nh;
+      canvas.width = dims.nw;
+      canvas.height = dims.nh;
       const ctx = canvas.getContext('2d')!;
-      ctx.drawImage(img, 0, 0, nw, nh);
-      canvas.toBlob(blob => blob && downloadBlob(blob, `resized-${nw}x${nh}.png`), 'image/png');
+      ctx.drawImage(img, 0, 0, dims.nw, dims.nh);
+      canvas.toBlob(blob => {
+        setBusy(false);
+        if (!blob) return;
+        setOutSize({ w: dims.nw, h: dims.nh });
+        setOutBlob(blob);
+        setOutFromBlob(blob);
+      }, 'image/png');
     };
     img.src = src;
-  };
+  }, [getDims, setOutFromBlob, src]);
+
+  useEffect(() => {
+    if (!src) return;
+    setOutBlob(null);
+    setOutFromBlob(null);
+    setOutSize(null);
+    const t = window.setTimeout(make, 250);
+    return () => window.clearTimeout(t);
+  }, [h, lock, make, src, w, setOutFromBlob]);
 
   return (
     <ToolWrapper title="Image Resizer" icon="📐">
@@ -404,9 +568,19 @@ export function ImageResizer() {
       <label className={`flex items-center gap-2 mt-2 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
         <input type="checkbox" checked={lock} onChange={e => setLock(e.target.checked)} /> Lock aspect ratio
       </label>
-      <button type="button" onClick={apply} disabled={!src} className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium disabled:opacity-50">
-        Download PNG
-      </button>
+      {src && (
+        <div className="mt-4 space-y-3">
+          <div className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Preview</div>
+          <div className={`rounded-xl border p-3 ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`}>
+            {busy && <div className="text-sm text-purple-500">Working…</div>}
+            {outUrl && !busy && <img src={outUrl} alt="" className="max-h-64 w-auto rounded-lg mx-auto block" />}
+            {outSize && <div className={`text-xs mt-2 text-center ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{outSize.w}×{outSize.h}px</div>}
+          </div>
+          <button type="button" onClick={() => outBlob && outSize && downloadBlob(outBlob, `resized-${outSize.w}x${outSize.h}.png`)} disabled={!outBlob || busy} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium disabled:opacity-50">
+            Download PNG
+          </button>
+        </div>
+      )}
     </ToolWrapper>
   );
 }
@@ -415,9 +589,13 @@ export function ImageConverter() {
   const { darkMode } = useApp();
   const { src, loadFile } = useImageToCanvas();
   const [fmt, setFmt] = useState<'image/png' | 'image/jpeg' | 'image/webp'>('image/png');
+  const [busy, setBusy] = useState(false);
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const { url: outUrl, setFromBlob: setOutFromBlob } = useBlobUrl();
 
-  const run = () => {
+  const make = useCallback(() => {
     if (!src) return;
+    setBusy(true);
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
@@ -425,11 +603,23 @@ export function ImageConverter() {
       canvas.height = img.naturalHeight;
       const ctx = canvas.getContext('2d')!;
       ctx.drawImage(img, 0, 0);
-      const ext = fmt === 'image/png' ? 'png' : fmt === 'image/jpeg' ? 'jpg' : 'webp';
-      canvas.toBlob(blob => blob && downloadBlob(blob, `converted.${ext}`), fmt, 0.92);
+      canvas.toBlob(blob => {
+        setBusy(false);
+        if (!blob) return;
+        setOutBlob(blob);
+        setOutFromBlob(blob);
+      }, fmt, 0.92);
     };
     img.src = src;
-  };
+  }, [fmt, setOutFromBlob, src]);
+
+  useEffect(() => {
+    if (!src) return;
+    setOutBlob(null);
+    setOutFromBlob(null);
+    const t = window.setTimeout(make, 200);
+    return () => window.clearTimeout(t);
+  }, [fmt, make, src, setOutFromBlob]);
 
   return (
     <ToolWrapper title="Image Converter" icon="🔄">
@@ -439,9 +629,27 @@ export function ImageConverter() {
         <option value="image/jpeg">JPEG</option>
         <option value="image/webp">WebP</option>
       </select>
-      <button type="button" onClick={run} disabled={!src} className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium disabled:opacity-50">
-        Download
-      </button>
+      {src && (
+        <div className="mt-4 space-y-3">
+          <div className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Preview</div>
+          <div className={`rounded-xl border p-3 ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`}>
+            {busy && <div className="text-sm text-purple-500">Working…</div>}
+            {outUrl && !busy && <img src={outUrl} alt="" className="max-h-64 w-auto rounded-lg mx-auto block" />}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!outBlob) return;
+              const ext = fmt === 'image/png' ? 'png' : fmt === 'image/jpeg' ? 'jpg' : 'webp';
+              downloadBlob(outBlob, `converted.${ext}`);
+            }}
+            disabled={!outBlob || busy}
+            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium disabled:opacity-50"
+          >
+            Download
+          </button>
+        </div>
+      )}
     </ToolWrapper>
   );
 }
@@ -453,13 +661,22 @@ export function ImageCropper() {
   const [top, setTop] = useState(0);
   const [cw, setCw] = useState(100);
   const [ch, setCh] = useState(100);
+  const [busy, setBusy] = useState(false);
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const { url: outUrl, setFromBlob: setOutFromBlob } = useBlobUrl();
 
-  const run = () => {
+  const l = clamp(left, 0, 99);
+  const t = clamp(top, 0, 99);
+  const w = clamp(cw, 1, 100 - l);
+  const h = clamp(ch, 1, 100 - t);
+
+  const make = useCallback(() => {
     if (!src || !natural.w) return;
-    const sx = Math.round((left / 100) * natural.w);
-    const sy = Math.round((top / 100) * natural.h);
-    const sw = Math.round((cw / 100) * natural.w);
-    const sh = Math.round((ch / 100) * natural.h);
+    setBusy(true);
+    const sx = Math.round((l / 100) * natural.w);
+    const sy = Math.round((t / 100) * natural.h);
+    const sw = Math.max(1, Math.round((w / 100) * natural.w));
+    const sh = Math.max(1, Math.round((h / 100) * natural.h));
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
@@ -467,10 +684,23 @@ export function ImageCropper() {
       canvas.height = sh;
       const ctx = canvas.getContext('2d')!;
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-      canvas.toBlob(blob => blob && downloadBlob(blob, 'cropped.png'), 'image/png');
+      canvas.toBlob(blob => {
+        setBusy(false);
+        if (!blob) return;
+        setOutBlob(blob);
+        setOutFromBlob(blob);
+      }, 'image/png');
     };
     img.src = src;
-  };
+  }, [h, l, natural.h, natural.w, setOutFromBlob, src, t, w]);
+
+  useEffect(() => {
+    if (!src || !natural.w) return;
+    setOutBlob(null);
+    setOutFromBlob(null);
+    const tt = window.setTimeout(make, 200);
+    return () => window.clearTimeout(tt);
+  }, [ch, cw, left, make, natural.w, src, top, setOutFromBlob]);
 
   return (
     <ToolWrapper title="Image Cropper" icon="✂️">
@@ -485,10 +715,33 @@ export function ImageCropper() {
           </div>
         </div>
       )}
-      {src && <img src={src} alt="" className="mt-3 max-h-48 w-auto rounded-lg border border-gray-600 mx-auto block" />}
-      <button type="button" onClick={run} disabled={!src} className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium disabled:opacity-50">
-        Download crop
-      </button>
+      {src && (
+        <div className="mt-4 space-y-3">
+          <div className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Live preview</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className={`rounded-xl border p-3 ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`}>
+              <div className={`text-xs mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Crop area</div>
+              <div className="relative mx-auto max-w-md">
+                <img src={src} alt="" className="w-full rounded-lg block" />
+                <div className="absolute inset-0 pointer-events-none">
+                  <div
+                    style={{ left: `${l}%`, top: `${t}%`, width: `${w}%`, height: `${h}%`, boxShadow: '0 0 0 9999px rgba(0,0,0,0.35)' }}
+                    className="absolute border-2 border-purple-500 rounded-md"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className={`rounded-xl border p-3 ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`}>
+              <div className={`text-xs mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Cropped output</div>
+              {busy && <div className="text-sm text-purple-500">Working…</div>}
+              {outUrl && !busy && <img src={outUrl} alt="" className="w-full max-w-md mx-auto rounded-lg block" />}
+            </div>
+          </div>
+          <button type="button" onClick={() => outBlob && downloadBlob(outBlob, 'cropped.png')} disabled={!outBlob || busy} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium disabled:opacity-50">
+            Download crop
+          </button>
+        </div>
+      )}
     </ToolWrapper>
   );
 }
@@ -537,7 +790,13 @@ export function ColorPicker() {
             <div className="w-12 h-12 rounded-xl border shadow-inner" style={{ backgroundColor: hex }} />
             <div>
               <div className={`font-mono font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{hex.toUpperCase()}</div>
-              <button type="button" onClick={() => navigator.clipboard.writeText(hex)} className="text-sm text-purple-500">Copy HEX</button>
+              <button
+                type="button"
+                onClick={() => requestAdGatedDownload({ title: 'Copy HEX', action: () => navigator.clipboard.writeText(hex) })}
+                className="text-sm text-purple-500"
+              >
+                Copy HEX
+              </button>
             </div>
           </div>
         </>
@@ -645,26 +904,52 @@ export function TwitterHeader() {
 export function ImageToWebP() {
   const { darkMode } = useApp();
   const { src, loadFile } = useImageToCanvas();
+  const [busy, setBusy] = useState(false);
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const { url: outUrl, setFromBlob: setOutFromBlob } = useBlobUrl();
 
-  const run = () => {
+  const make = useCallback(() => {
     if (!src) return;
+    setBusy(true);
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
       canvas.getContext('2d')!.drawImage(img, 0, 0);
-      canvas.toBlob(blob => blob && downloadBlob(blob, 'image.webp'), 'image/webp', 0.9);
+      canvas.toBlob(blob => {
+        setBusy(false);
+        if (!blob) return;
+        setOutBlob(blob);
+        setOutFromBlob(blob);
+      }, 'image/webp', 0.9);
     };
     img.src = src;
-  };
+  }, [setOutFromBlob, src]);
+
+  useEffect(() => {
+    if (!src) return;
+    setOutBlob(null);
+    setOutFromBlob(null);
+    const t = window.setTimeout(make, 200);
+    return () => window.clearTimeout(t);
+  }, [make, src, setOutFromBlob]);
 
   return (
     <ToolWrapper title="Image to WebP" icon="🔄">
       <input type="file" accept="image/*" className={fileInputClass(darkMode)} onChange={e => e.target.files?.[0] && loadFile(e.target.files[0])} />
-      <button type="button" onClick={run} disabled={!src} className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium disabled:opacity-50">
-        Download WebP
-      </button>
+      {src && (
+        <div className="mt-4 space-y-3">
+          <div className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Preview</div>
+          <div className={`rounded-xl border p-3 ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`}>
+            {busy && <div className="text-sm text-purple-500">Working…</div>}
+            {outUrl && !busy && <img src={outUrl} alt="" className="max-h-64 w-auto rounded-lg mx-auto block" />}
+          </div>
+          <button type="button" onClick={() => outBlob && downloadBlob(outBlob, 'image.webp')} disabled={!outBlob || busy} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium disabled:opacity-50">
+            Download WebP
+          </button>
+        </div>
+      )}
     </ToolWrapper>
   );
 }
@@ -672,26 +957,52 @@ export function ImageToWebP() {
 export function JPGtoPNG() {
   const { darkMode } = useApp();
   const { src, loadFile } = useImageToCanvas();
+  const [busy, setBusy] = useState(false);
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const { url: outUrl, setFromBlob: setOutFromBlob } = useBlobUrl();
 
-  const run = () => {
+  const make = useCallback(() => {
     if (!src) return;
+    setBusy(true);
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
       canvas.getContext('2d')!.drawImage(img, 0, 0);
-      canvas.toBlob(blob => blob && downloadBlob(blob, 'converted.png'), 'image/png');
+      canvas.toBlob(blob => {
+        setBusy(false);
+        if (!blob) return;
+        setOutBlob(blob);
+        setOutFromBlob(blob);
+      }, 'image/png');
     };
     img.src = src;
-  };
+  }, [setOutFromBlob, src]);
+
+  useEffect(() => {
+    if (!src) return;
+    setOutBlob(null);
+    setOutFromBlob(null);
+    const t = window.setTimeout(make, 200);
+    return () => window.clearTimeout(t);
+  }, [make, src, setOutFromBlob]);
 
   return (
     <ToolWrapper title="JPG to PNG" icon="🖼️">
       <input type="file" accept="image/jpeg" className={fileInputClass(darkMode)} onChange={e => e.target.files?.[0] && loadFile(e.target.files[0])} />
-      <button type="button" onClick={run} disabled={!src} className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium disabled:opacity-50">
-        Download PNG
-      </button>
+      {src && (
+        <div className="mt-4 space-y-3">
+          <div className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Preview</div>
+          <div className={`rounded-xl border p-3 ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`}>
+            {busy && <div className="text-sm text-purple-500">Working…</div>}
+            {outUrl && !busy && <img src={outUrl} alt="" className="max-h-64 w-auto rounded-lg mx-auto block" />}
+          </div>
+          <button type="button" onClick={() => outBlob && downloadBlob(outBlob, 'converted.png')} disabled={!outBlob || busy} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium disabled:opacity-50">
+            Download PNG
+          </button>
+        </div>
+      )}
     </ToolWrapper>
   );
 }
@@ -699,11 +1010,17 @@ export function JPGtoPNG() {
 export function SVGConverter() {
   const { darkMode } = useApp();
   const [err, setErr] = useState('');
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const { url: outUrl, setFromBlob: setOutFromBlob } = useBlobUrl();
+  const [busy, setBusy] = useState(false);
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
     setErr('');
+    setOutBlob(null);
+    setOutFromBlob(null);
+    setBusy(true);
     const url = URL.createObjectURL(f);
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -717,12 +1034,16 @@ export function SVGConverter() {
       ctx.drawImage(img, 0, 0);
       canvas.toBlob(blob => {
         URL.revokeObjectURL(url);
-        if (blob) downloadBlob(blob, 'svg-export.png');
-        else setErr('Could not convert (complex SVG may not render in browser).');
+        setBusy(false);
+        if (blob) {
+          setOutBlob(blob);
+          setOutFromBlob(blob);
+        } else setErr('Could not convert (complex SVG may not render in browser).');
       }, 'image/png');
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
+      setBusy(false);
       setErr('Invalid SVG file.');
     };
     img.src = url;
@@ -733,6 +1054,18 @@ export function SVGConverter() {
       <p className={`text-sm mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Rasterizes SVG to PNG in your browser. Very large or external-linked SVGs may fail.</p>
       <input type="file" accept="image/svg+xml,.svg" className={fileInputClass(darkMode)} onChange={onFile} />
       {err && <p className="text-sm text-red-500 mt-2">{err}</p>}
+      {outUrl && (
+        <div className="mt-4 space-y-3">
+          <div className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Preview</div>
+          <div className={`rounded-xl border p-3 ${darkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`}>
+            {busy && <div className="text-sm text-purple-500">Working…</div>}
+            {!busy && <img src={outUrl} alt="" className="max-h-64 w-auto rounded-lg mx-auto block" />}
+          </div>
+          <button type="button" onClick={() => outBlob && downloadBlob(outBlob, 'svg-export.png')} disabled={!outBlob || busy} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium disabled:opacity-50">
+            Download PNG
+          </button>
+        </div>
+      )}
     </ToolWrapper>
   );
 }

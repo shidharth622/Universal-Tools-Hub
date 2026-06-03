@@ -1,0 +1,317 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function userDocPath(userId) {
+      return /databases/$(database)/documents/users/$(userId);
+    }
+
+    function currentUserDoc() {
+      return get(userDocPath(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(userDocPath(request.auth.uid))
+        && currentUserDoc().data.status == 'active'
+        && (currentUserDoc().data.role == 'admin' || currentUserDoc().data.role == 'super_admin');
+    }
+
+    function isSuperAdmin() {
+      return signedIn()
+        && exists(userDocPath(request.auth.uid))
+        && currentUserDoc().data.status == 'active'
+        && currentUserDoc().data.role == 'super_admin';
+    }
+
+    function tokenEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function validUserRole(role) {
+      return role in ['user', 'admin', 'super_admin'];
+    }
+
+    function validPlan(plan) {
+      return plan in ['free', 'pro', 'premium', 'lifetime'];
+    }
+
+    function validStatus(status) {
+      return status in ['active', 'blocked', 'deleted'];
+    }
+
+    function ownerCreateUserProfile(userId) {
+      return isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'user'
+        && request.resource.data.plan == 'free'
+        && request.resource.data.status == 'active'
+        && request.resource.data.emailVerified == tokenEmailVerified();
+    }
+
+    function ownerUpdateUserProfile(userId) {
+      let changed = request.resource.data.diff(resource.data).changedKeys();
+      return isOwner(userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.plan == resource.data.plan
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.emailVerified == tokenEmailVerified()
+        && changed.hasOnly([
+          'name',
+          'photoURL',
+          'preferences',
+          'provider',
+          'email',
+          'emailVerified',
+          'updatedAt',
+          'lastLoginAt'
+        ]);
+    }
+
+    function adminUpdateUserProfile() {
+      let changed = request.resource.data.diff(resource.data).changedKeys();
+      let roleChanged = changed.hasAny(['role']);
+      let planChanged = changed.hasAny(['plan']);
+      let touchingSuperAdmin = resource.data.role == 'super_admin' || request.resource.data.role == 'super_admin';
+      return isAdmin()
+        && validUserRole(request.resource.data.role)
+        && validPlan(request.resource.data.plan)
+        && validStatus(request.resource.data.status)
+        && (!roleChanged || isSuperAdmin())
+        && (!planChanged || isSuperAdmin())
+        && (!touchingSuperAdmin || isSuperAdmin())
+        && changed.hasOnly([
+          'name',
+          'displayName',
+          'photoURL',
+          'role',
+          'plan',
+          'status',
+          'country',
+          'language',
+          'currency',
+          'premiumUntil',
+          'subscriptionId',
+          'usageLimits',
+          'preferences',
+          'notes',
+          'updatedAt',
+          'lastLoginAt'
+        ]);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if ownerCreateUserProfile(userId) || isSuperAdmin();
+      allow update: if ownerUpdateUserProfile(userId) || adminUpdateUserProfile();
+      allow delete: if isSuperAdmin();
+
+      match /favorites/{favoriteId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      match /history/{historyId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      match /preferences/{preferenceId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      match /subscriptions/{subscriptionId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isSuperAdmin();
+      }
+
+      match /usage/{usageId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isAdmin();
+      }
+    }
+
+    match /tools/{toolId} {
+      allow read: if isAdmin() || resource.data.status == 'active';
+      allow write: if isAdmin();
+    }
+
+    match /aiTools/{toolId} {
+      allow read: if isAdmin() || resource.data.status == 'active';
+      allow write: if isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if isAdmin() || resource.data.status == 'active';
+      allow write: if isAdmin();
+    }
+
+    match /blogPosts/{postId} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /ads/{adId} {
+      allow read: if isAdmin() || resource.data.status == 'active';
+      allow write: if isAdmin();
+    }
+
+    match /plans/{planId} {
+      allow read: if isAdmin() || resource.data.status == 'active';
+      allow write: if isSuperAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAdmin() || resource.data.status == 'active';
+      allow write: if isAdmin();
+    }
+
+    match /supportTickets/{ticketId} {
+      allow create: if signedIn();
+      allow read, update: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /reports/{reportId} {
+      allow create: if signedIn();
+      allow read, update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /coupons/{couponId} {
+      allow read: if isAdmin() || resource.data.status == 'active';
+      allow write: if isAdmin();
+    }
+
+    match /subscriptions/{subscriptionId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow write: if isSuperAdmin();
+    }
+
+    match /payments/{paymentId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow write: if isSuperAdmin();
+    }
+
+    match /siteSettings/{settingId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    match /seoSettings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /aiAssistantSettings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /aiImageSettings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /aiImageToolRegistry/{toolId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /aiImageGenerations/{generationId} {
+      allow get, list: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow delete: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create, update: if isAdmin();
+    }
+
+    match /aiImageUsageDaily/{usageId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    match /aiVideoSettings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /aiVideoToolRegistry/{toolId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /aiVideoJobs/{jobId} {
+      allow get, list: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create, update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /aiVideoHistory/{historyId} {
+      allow get, list: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create, update: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    match /aiVideoUsageDaily/{usageId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    match /aiUsageLogs/{logId} {
+      allow create: if isAdmin();
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /legalPages/{pageId} {
+      allow read: if isAdmin() || resource.data.status == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /publicSettings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /analyticsEvents/{eventId} {
+      allow create: if true;
+      allow read: if isAdmin();
+      allow update, delete: if isSuperAdmin();
+    }
+
+    match /securityLogs/{logId} {
+      allow create: if isAdmin();
+      allow read: if isSuperAdmin();
+      allow update, delete: if false;
+    }
+
+    match /adminLogs/{logId} {
+      allow create: if isAdmin();
+      allow read: if isAdmin();
+      allow update, delete: if isSuperAdmin();
+    }
+
+    match /adminActivityLogs/{logId} {
+      allow create: if isAdmin();
+      allow read: if isAdmin();
+      allow update, delete: if isSuperAdmin();
+    }
+
+    match /systemHealth/{healthId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,22 +1,22 @@
 import { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { ModernToolWrapper as ToolWrapper } from '../components/tools/ModernToolWrapper';
+import { requestAdGatedDownload } from '../utils/download';
 
-function ToolWrapper({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
-  const { darkMode } = useApp();
-  return (
-    <div className={`rounded-2xl border p-6 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} shadow-sm`}>
-      <h2 className={`text-xl font-bold mb-6 flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-        <span className="text-2xl">{icon}</span> {title}
-      </h2>
-      {children}
-    </div>
-  );
-}
 
 function CodeArea({ label, value, onChange, readOnly = false, rows = 12, language = '' }: any) {
   const { darkMode } = useApp();
   const [copied, setCopied] = useState(false);
-  const copy = () => { navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(value);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
@@ -389,7 +389,16 @@ export function MD5Generator() {
   };
 
   const generate = () => { setHash(md5(input)); };
-  const copy = () => { navigator.clipboard.writeText(hash); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(hash);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="MD5 Hash Generator" icon="#️⃣">
@@ -421,7 +430,16 @@ export function URLEncoder() {
 
   const output = input ? (mode === 'encode' ? encodeURIComponent(input) : decodeURIComponent(input)) : '';
   const [copied, setCopied] = useState(false);
-  const copy = () => { navigator.clipboard.writeText(output); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(output);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="URL Encoder/Decoder" icon="🔗">
@@ -491,7 +509,16 @@ export function ColorPickerDev() {
     return `cmyk(${Math.round(c * 100)}%, ${Math.round(m * 100)}%, ${Math.round(y * 100)}%, ${Math.round(k * 100)}%)`;
   })();
 
-  const copy = (val: string, label: string) => { navigator.clipboard.writeText(val); setCopied(label); setTimeout(() => setCopied(''), 2000); };
+  const copy = (val: string, label: string) => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(val);
+        setCopied(label);
+        setTimeout(() => setCopied(''), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="Color Picker" icon="🎨">

@@ -1,0 +1,25 @@
+{
+  "common": {
+    "save": "Guardar",
+    "copy": "Copiar",
+    "download": "Descargar",
+    "reset": "Restablecer",
+    "currency": "Moneda",
+    "language": "Idioma",
+    "country": "Pais",
+    "settings": "Configuracion"
+  },
+  "tool": {
+    "calculate": "Calcular",
+    "result": "Resultado"
+  },
+  "assistant": {
+    "placeholder": "Pide al asistente buscar una herramienta, calcular o generar contenido."
+  },
+  "errors": {
+    "invalidNumber": "El formato numerico no es valido para el locale seleccionado."
+  },
+  "currency": {
+    "apiMissing": "Las tasas de cambio en vivo no estan configuradas."
+  }
+}

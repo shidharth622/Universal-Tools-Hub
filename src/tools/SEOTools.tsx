@@ -1,17 +1,8 @@
 import { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { ModernToolWrapper as ToolWrapper } from '../components/tools/ModernToolWrapper';
+import { requestAdGatedBlobDownload, requestAdGatedDownload } from '../utils/download';
 
-function ToolWrapper({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
-  const { darkMode } = useApp();
-  return (
-    <div className={`rounded-2xl border p-6 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} shadow-sm`}>
-      <h2 className={`text-xl font-bold mb-6 flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-        <span className="text-2xl">{icon}</span> {title}
-      </h2>
-      {children}
-    </div>
-  );
-}
 
 function InputField({ label, value, onChange, type = 'text', placeholder = '', textarea = false, rows = 3 }: any) {
   const { darkMode } = useApp();
@@ -61,7 +52,16 @@ ${canonical ? `<meta property="og:url" content="${canonical}">` : ''}
 <meta property="twitter:description" content="${desc}">
 ${twitter ? `<meta property="twitter:site" content="@${twitter.replace('@', '')}">` : ''}`;
 
-  const copy = () => { navigator.clipboard.writeText(output); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(output);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="Meta Tag Generator" icon="🏷️">
@@ -187,13 +187,20 @@ ${pages.split('\n').filter(p => p.trim()).map(p => `  <url>
   </url>`).join('\n')}
 </urlset>` : '';
 
-  const copy = () => { navigator.clipboard.writeText(sitemap); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(sitemap);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   const download = () => {
     const blob = new Blob([sitemap], { type: 'application/xml' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = 'sitemap.xml'; a.click();
-    URL.revokeObjectURL(url);
+    requestAdGatedBlobDownload(blob, 'sitemap.xml', 'Download');
   };
 
   return (
@@ -253,12 +260,19 @@ ${disallow.split('\n').filter(p => p.trim()).map(p => `Disallow: ${p.trim()}`).j
 ${crawlDelay ? `Crawl-delay: ${crawlDelay}` : ''}
 ${sitemap ? `\nSitemap: ${sitemap}` : ''}`.trim();
 
-  const copy = () => { navigator.clipboard.writeText(output); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(output);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
   const download = () => {
     const blob = new Blob([output], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = 'robots.txt'; a.click();
-    URL.revokeObjectURL(url);
+    requestAdGatedBlobDownload(blob, 'robots.txt', 'Download');
   };
 
   return (
@@ -329,7 +343,16 @@ ${siteName ? `<meta property="og:site_name" content="${siteName}">` : ''}
 <meta name="twitter:description" content="${desc}">
 ${image ? `<meta name="twitter:image" content="${image}">` : ''}`;
 
-  const copy = () => { navigator.clipboard.writeText(output); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(output);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
 
   return (
     <ToolWrapper title="Open Graph Generator" icon="📊">

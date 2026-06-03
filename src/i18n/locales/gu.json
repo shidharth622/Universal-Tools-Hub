@@ -1,0 +1,49 @@
+{
+  "common": {
+    "save": "સેવ કરો",
+    "copy": "કૉપી કરો",
+    "download": "ડાઉનલોડ",
+    "reset": "રીસેટ",
+    "currency": "કરન્સી",
+    "language": "ભાષા",
+    "country": "દેશ",
+    "settings": "સેટિંગ્સ",
+    "timezone": "ટાઇમઝોન",
+    "dateFormat": "તારીખ ફોર્મેટ",
+    "timeFormat": "સમય ફોર્મેટ",
+    "numberFormat": "નંબર ફોર્મેટ",
+    "unitSystem": "યૂનિટ સિસ્ટમ",
+    "cancel": "રદ કરો",
+    "close": "બંધ કરો"
+  },
+  "tool": {
+    "calculate": "ગણતરી કરો",
+    "result": "પરિણામ",
+    "copyResult": "પરિણામ કૉપી કરો",
+    "downloadResult": "પરિણામ ડાઉનલોડ કરો",
+    "currencyOverride": "ટૂલ કરન્સી"
+  },
+  "assistant": {
+    "placeholder": "Assistant ne tool, calculation, content athva planning mate pucho.",
+    "voiceOn": "Voice replies on",
+    "voiceOff": "Voice replies off",
+    "language": "Assistant language",
+    "currency": "Assistant currency"
+  },
+  "errors": {
+    "invalidNumber": "પસંદ કરેલા locale માટે નંબર ફોર્મેટ યોગ્ય નથી.",
+    "requiredField": "કૃપા કરીને જરૂરી વિગતો भरो.",
+    "invalidCurrency": "કૃપા કરીને valid currency પસંદ કરો.",
+    "translationFallback": "Translation missing. English fallback બતાવવામાં આવે છે."
+  },
+  "currency": {
+    "apiMissing": "Live exchange rates હજુ configured નથી.",
+    "manualRate": "Manual exchange rate વાપરો.",
+    "backendRequired": "Live conversion માટે backend exchange-rate API જરૂરી છે."
+  },
+  "locale": {
+    "setupTitle": "તમારી ભાષા અને કરન્સી પસંદ કરો",
+    "setupDescription": "આ preferences ફક્ત આ browser માં save થાય છે.",
+    "preview": "Preview"
+  }
+}

@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { ModernToolWrapper as ToolWrapper } from '../components/tools/ModernToolWrapper';
+import { requestAdGatedDownload } from '../utils/download';
+import {
+  calculateBMI,
+  calculateCompoundInterest,
+  calculateDiscount,
+  calculateEMI,
+  calculateFuel,
+  calculateGST,
+  calculatePercentage,
+  calculateProfitLoss,
+  calculateSalary,
+  calculateSIP,
+  calculateTip,
+} from '../utils/calculations';
 
-function ToolWrapper({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
-  const { darkMode } = useApp();
-  return (
-    <div className={`rounded-2xl border p-6 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} shadow-sm`}>
-      <h2 className={`text-xl font-bold mb-6 flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-        <span className="text-2xl">{icon}</span> {title}
-      </h2>
-      {children}
-    </div>
-  );
-}
 
 function InputField({ label, value, onChange, type = 'number', placeholder = '', suffix = '', prefix = '' }: any) {
   const { darkMode } = useApp();
@@ -31,7 +35,16 @@ function InputField({ label, value, onChange, type = 'number', placeholder = '',
 function ResultBox({ label, value, highlight = false }: { label: string; value: string | number; highlight?: boolean }) {
   const { darkMode } = useApp();
   const [copied, setCopied] = useState(false);
-  const copy = () => { navigator.clipboard.writeText(String(value)); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copy = () => {
+    requestAdGatedDownload({
+      title: 'Copy',
+      action: () => {
+        navigator.clipboard.writeText(String(value));
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+    });
+  };
   return (
     <div className={`rounded-xl p-4 ${highlight ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white' : darkMode ? 'bg-gray-700 text-white' : 'bg-gray-50 text-gray-900'}`}>
       <div className={`text-xs font-medium mb-1 ${highlight ? 'text-purple-100' : darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{label}</div>
@@ -64,6 +77,7 @@ export function BasicCalculator() {
   const [display, setDisplay] = useState('0');
   const [expression, setExpression] = useState('');
   const [newNum, setNewNum] = useState(true);
+  const [history, setHistory] = useState<{ expression: string; result: string }[]>([]);
   const { darkMode } = useApp();
 
   const handleNum = (n: string) => {
@@ -77,8 +91,10 @@ export function BasicCalculator() {
       const expr = expression + display;
       // eslint-disable-next-line no-eval
       const result = Function(`"use strict"; return (${expr.replace(/×/g, '*').replace(/÷/g, '/')})`)();
-      setDisplay(String(parseFloat(result.toFixed(10))));
+      const finalResult = String(parseFloat(result.toFixed(10)));
+      setDisplay(finalResult);
       setExpression(expr + ' =');
+      setHistory(prev => [{ expression: expr, result: finalResult }, ...prev].slice(0, 8));
       setNewNum(true);
     } catch { setDisplay('Error'); }
   };
@@ -89,6 +105,7 @@ export function BasicCalculator() {
 
   return (
     <ToolWrapper title="Basic Calculator" icon="🧮">
+      <div className="space-y-4">
       <div className={`rounded-2xl overflow-hidden border ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
         <div className={`p-4 ${darkMode ? 'bg-gray-900' : 'bg-gray-50'}`}>
           <div className={`text-xs mb-1 h-4 ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>{expression}</div>
@@ -109,6 +126,38 @@ export function BasicCalculator() {
           <CalcButton label="." onClick={handleDot} />
           <CalcButton label="=" onClick={handleEq} variant="equals" />
         </div>
+      </div>
+      <div className={`rounded-2xl border p-4 ${darkMode ? 'bg-gray-900 border-gray-700' : 'bg-gray-50 border-gray-200'}`}>
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>History</h3>
+          {history.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setHistory([])}
+              className={`text-xs font-medium px-2 py-1 rounded-lg ${darkMode ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' : 'bg-white text-gray-600 hover:bg-gray-100'}`}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        {history.length === 0 ? (
+          <p className={`text-sm ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>Your recent calculations will appear here.</p>
+        ) : (
+          <div className="space-y-2">
+            {history.map((item, index) => (
+              <button
+                type="button"
+                key={`${item.expression}-${index}`}
+                onClick={() => { setDisplay(item.result); setExpression(item.expression + ' ='); setNewNum(true); }}
+                className={`w-full rounded-xl px-3 py-2 text-left transition-colors ${darkMode ? 'bg-gray-800 hover:bg-gray-700' : 'bg-white hover:bg-gray-100'}`}
+              >
+                <div className={`text-xs truncate ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{item.expression}</div>
+                <div className={`text-sm font-bold truncate ${darkMode ? 'text-white' : 'text-gray-900'}`}>{item.result}</div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       </div>
     </ToolWrapper>
   );
@@ -266,8 +315,7 @@ export function BMICalculator() {
   const calcBMI = () => {
     if (!weight || !height) return null;
     const w = parseFloat(weight), h = parseFloat(height);
-    if (unit === 'metric') return w / ((h / 100) ** 2);
-    return (703 * w) / (h ** 2);
+    return calculateBMI(w, h, unit)?.bmi ?? null;
   };
 
   const bmi = calcBMI();
@@ -374,7 +422,7 @@ export function PercentageCalculator() {
     { label: '% Change', calc: () => ((parseFloat(b) - parseFloat(a)) / parseFloat(a)) * 100, desc: '% change from X to Y' },
   ];
 
-  const result = a && b ? modes[mode].calc() : null;
+  const result = a && b ? calculatePercentage(mode as 0 | 1 | 2, parseFloat(a), parseFloat(b)) : null;
 
   return (
     <ToolWrapper title="Percentage Calculator" icon="%">
@@ -407,12 +455,7 @@ export function SIPCalculator() {
   const { darkMode, currencySymbol } = useApp();
 
   const calc = () => {
-    const P = parseFloat(monthly), r = parseFloat(rate) / 100 / 12, n = parseFloat(years) * 12;
-    if (!P || !r || !n) return null;
-    const fv = P * ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
-    const invested = P * n;
-    const gains = fv - invested;
-    return { fv, invested, gains, returns: (gains / invested) * 100 };
+    return calculateSIP(parseFloat(monthly), parseFloat(rate), parseFloat(years));
   };
 
   const result = calc();
@@ -447,13 +490,8 @@ export function EMICalculator() {
 
   const calc = () => {
     const P = parseFloat(principal);
-    const r = parseFloat(rate) / 100 / 12;
     const n = tenureType === 'years' ? parseFloat(tenure) * 12 : parseFloat(tenure);
-    if (!P || !r || !n) return null;
-    const emi = (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
-    const total = emi * n;
-    const interest = total - P;
-    return { emi, total, interest, interestPct: (interest / total) * 100 };
+    return calculateEMI(P, parseFloat(rate), n);
   };
 
   const result = calc();
@@ -505,16 +543,7 @@ export function GSTCalculator() {
 
   const calc = () => {
     const amt = parseFloat(amount);
-    const rate = parseFloat(gstRate) / 100;
-    if (!amt || !rate) return null;
-    if (type === 'exclusive') {
-      const gst = amt * rate;
-      return { baseAmount: amt, gst, total: amt + gst };
-    } else {
-      const baseAmount = amt / (1 + rate);
-      const gst = amt - baseAmount;
-      return { baseAmount, gst, total: amt };
-    }
+    return calculateGST(amt, parseFloat(gstRate), type);
   };
 
   const result = calc();
@@ -563,10 +592,7 @@ export function CompoundInterestCalculator() {
 
   const calc = () => {
     const P = parseFloat(principal), r = parseFloat(rate) / 100, t = parseFloat(time), n = parseFloat(freq);
-    if (!P || !r || !t) return null;
-    const amount = P * Math.pow(1 + r / n, n * t);
-    const interest = amount - P;
-    return { amount, interest };
+    return calculateCompoundInterest(P, r * 100, t, n);
   };
   const result = calc();
 
@@ -601,9 +627,7 @@ export function DiscountCalculator() {
   const [discount, setDiscount] = useState('');
   const { currencySymbol } = useApp();
 
-  const result = original && discount
-    ? { saved: (parseFloat(original) * parseFloat(discount)) / 100, final: parseFloat(original) * (1 - parseFloat(discount) / 100) }
-    : null;
+  const result = original && discount ? calculateDiscount(parseFloat(original), parseFloat(discount)) : null;
 
   return (
     <ToolWrapper title="Discount Calculator" icon="🏷️">
@@ -627,9 +651,7 @@ export function FuelCalculator() {
   const [fuelPrice, setFuelPrice] = useState('');
   const { currencySymbol } = useApp();
 
-  const result = distance && mileage && fuelPrice
-    ? { litres: parseFloat(distance) / parseFloat(mileage), cost: (parseFloat(distance) / parseFloat(mileage)) * parseFloat(fuelPrice) }
-    : null;
+  const result = distance && mileage && fuelPrice ? calculateFuel(parseFloat(distance), parseFloat(mileage), parseFloat(fuelPrice)) : null;
 
   return (
     <ToolWrapper title="Fuel Calculator" icon="⛽">
@@ -653,11 +675,7 @@ export function ProfitLossCalculator() {
   const [selling, setSelling] = useState('');
   const { currencySymbol } = useApp();
 
-  const result = cost && selling ? (() => {
-    const diff = parseFloat(selling) - parseFloat(cost);
-    const pct = (diff / parseFloat(cost)) * 100;
-    return { diff, pct, isProfit: diff >= 0 };
-  })() : null;
+  const result = cost && selling ? calculateProfitLoss(parseFloat(cost), parseFloat(selling)) : null;
 
   return (
     <ToolWrapper title="Profit & Loss Calculator" icon="📉">
@@ -689,10 +707,7 @@ export function SalaryCalculator() {
 
   const calc = () => {
     const gross = parseFloat(annual);
-    if (!gross) return null;
-    const tax = gross * parseFloat(taxRate) / 100;
-    const net = gross - tax;
-    return { monthly: net / 12, quarterly: net / 4, biweekly: net / 26, weekly: net / 52, daily: net / 260, tax };
+    return calculateSalary(gross, parseFloat(taxRate));
   };
   const result = calc();
 
@@ -722,11 +737,7 @@ export function TipCalculator() {
   const [people, setPeople] = useState('1');
   const { currencySymbol } = useApp();
 
-  const result = bill ? (() => {
-    const tipAmt = parseFloat(bill) * parseFloat(tip) / 100;
-    const total = parseFloat(bill) + tipAmt;
-    return { tipAmt, total, perPerson: total / parseInt(people) };
-  })() : null;
+  const result = bill ? calculateTip(parseFloat(bill), parseFloat(tip), parseInt(people)) : null;
 
   return (
     <ToolWrapper title="Tip Calculator" icon="🍽️">
@@ -748,6 +759,144 @@ export function TipCalculator() {
               <ResultBox label="Total Bill" value={`${currencySymbol}${result.total.toFixed(2)}`} />
             </div>
             <ResultBox label="Per Person" value={`${currencySymbol}${result.perPerson.toFixed(2)}`} highlight />
+          </div>
+        )}
+      </div>
+    </ToolWrapper>
+  );
+}
+
+export function DateDifferenceCalculator() {
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const { darkMode } = useApp();
+
+  const result = (() => {
+    if (!startDate || !endDate) return null;
+    const start = new Date(`${startDate}T00:00:00`);
+    const end = new Date(`${endDate}T00:00:00`);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+    const totalDays = Math.round(Math.abs(end.getTime() - start.getTime()) / 86400000);
+    const years = Math.floor(totalDays / 365);
+    const months = Math.floor((totalDays % 365) / 30);
+    const days = (totalDays % 365) % 30;
+    return { totalDays, weeks: Math.floor(totalDays / 7), remainingDays: totalDays % 7, years, months, days };
+  })();
+
+  return (
+    <ToolWrapper title="Date Difference Calculator" icon="D">
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <InputField label="Start Date" value={startDate} onChange={setStartDate} type="date" />
+          <InputField label="End Date" value={endDate} onChange={setEndDate} type="date" />
+        </div>
+        {result && (
+          <div className="space-y-3">
+            <ResultBox label="Total Days" value={result.totalDays.toLocaleString()} highlight />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <ResultBox label="Weeks + Days" value={`${result.weeks} weeks, ${result.remainingDays} days`} />
+              <ResultBox label="Approx. Years/Months/Days" value={`${result.years}y ${result.months}m ${result.days}d`} />
+            </div>
+          </div>
+        )}
+        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>Result counts the gap between the selected dates.</p>
+      </div>
+    </ToolWrapper>
+  );
+}
+
+type AreaShape = 'rectangle' | 'circle' | 'triangle' | 'cube' | 'cylinder';
+
+export function AreaVolumeCalculator() {
+  const [shape, setShape] = useState<AreaShape>('rectangle');
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  const { darkMode } = useApp();
+
+  const result = (() => {
+    const x = parseFloat(a), y = parseFloat(b);
+    if (shape === 'rectangle' && x > 0 && y > 0) return { label: 'Area', value: x * y, unit: 'sq units' };
+    if (shape === 'circle' && x > 0) return { label: 'Area', value: Math.PI * x * x, unit: 'sq units' };
+    if (shape === 'triangle' && x > 0 && y > 0) return { label: 'Area', value: (x * y) / 2, unit: 'sq units' };
+    if (shape === 'cube' && x > 0) return { label: 'Volume', value: x ** 3, unit: 'cu units' };
+    if (shape === 'cylinder' && x > 0 && y > 0) return { label: 'Volume', value: Math.PI * x * x * y, unit: 'cu units' };
+    return null;
+  })();
+
+  const shapes: { id: AreaShape; label: string }[] = [
+    { id: 'rectangle', label: 'Rectangle' },
+    { id: 'circle', label: 'Circle' },
+    { id: 'triangle', label: 'Triangle' },
+    { id: 'cube', label: 'Cube' },
+    { id: 'cylinder', label: 'Cylinder' },
+  ];
+
+  return (
+    <ToolWrapper title="Area & Volume Calculator" icon="A">
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          {shapes.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => { setShape(item.id); setA(''); setB(''); }}
+              className={`py-2 rounded-xl text-xs font-bold transition-all ${shape === item.id ? 'bg-purple-600 text-white' : darkMode ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600'}`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        {shape === 'rectangle' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <InputField label="Length" value={a} onChange={setA} placeholder="10" />
+            <InputField label="Width" value={b} onChange={setB} placeholder="5" />
+          </div>
+        )}
+        {shape === 'circle' && <InputField label="Radius" value={a} onChange={setA} placeholder="7" />}
+        {shape === 'triangle' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <InputField label="Base" value={a} onChange={setA} placeholder="12" />
+            <InputField label="Height" value={b} onChange={setB} placeholder="8" />
+          </div>
+        )}
+        {shape === 'cube' && <InputField label="Side" value={a} onChange={setA} placeholder="4" />}
+        {shape === 'cylinder' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <InputField label="Radius" value={a} onChange={setA} placeholder="5" />
+            <InputField label="Height" value={b} onChange={setB} placeholder="10" />
+          </div>
+        )}
+        {result && <ResultBox label={result.label} value={`${result.value.toFixed(2)} ${result.unit}`} highlight />}
+      </div>
+    </ToolWrapper>
+  );
+}
+
+export function TimeDurationCalculator() {
+  const [hours, setHours] = useState('');
+  const [minutes, setMinutes] = useState('');
+  const [seconds, setSeconds] = useState('');
+
+  const totalSeconds =
+    (parseFloat(hours) || 0) * 3600 +
+    (parseFloat(minutes) || 0) * 60 +
+    (parseFloat(seconds) || 0);
+
+  return (
+    <ToolWrapper title="Time Duration Calculator" icon="T">
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <InputField label="Hours" value={hours} onChange={setHours} placeholder="2" />
+          <InputField label="Minutes" value={minutes} onChange={setMinutes} placeholder="30" />
+          <InputField label="Seconds" value={seconds} onChange={setSeconds} placeholder="15" />
+        </div>
+        {totalSeconds > 0 && (
+          <div className="space-y-3">
+            <ResultBox label="Total Seconds" value={Math.round(totalSeconds).toLocaleString()} highlight />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <ResultBox label="Total Minutes" value={(totalSeconds / 60).toFixed(2)} />
+              <ResultBox label="Total Hours" value={(totalSeconds / 3600).toFixed(4)} />
+            </div>
           </div>
         )}
       </div>
