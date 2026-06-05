@@ -75,7 +75,7 @@ export function StatusBadge({ value }: { value?: string }) {
   const lower = String(value || 'unknown').toLowerCase();
   const tone: Tone = lower.includes('active') || lower.includes('published') || lower.includes('success') || lower.includes('resolved')
     ? 'emerald'
-    : lower.includes('blocked') || lower.includes('disabled') || lower.includes('error') || lower.includes('deleted')
+    : lower.includes('blocked') || lower.includes('banned') || lower.includes('suspended') || lower.includes('disabled') || lower.includes('error') || lower.includes('deleted')
       ? 'red'
       : lower.includes('pending') || lower.includes('draft')
         ? 'amber'

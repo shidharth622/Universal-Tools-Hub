@@ -333,6 +333,7 @@ export function PublicDataProvider({ children }: { children: React.ReactNode }) 
         adDocs,
         notificationDocs,
         siteSettings,
+        adsenseSettings,
         seoSettings,
         aiAssistantSettings,
         legalPageDocs,
@@ -345,6 +346,7 @@ export function PublicDataProvider({ children }: { children: React.ReactNode }) 
         fetchActiveDocs('ads', 'active', 80),
         fetchActiveDocs('notifications', 'active', 80),
         fetchMainDoc('siteSettings'),
+        fetchMainDoc('siteSettings', 'adsense'),
         fetchMainDoc('seoSettings'),
         fetchMainDoc('aiAssistantSettings'),
         fetchActiveDocs('legalPages', 'published', 20),
@@ -365,7 +367,10 @@ export function PublicDataProvider({ children }: { children: React.ReactNode }) 
         plans: remotePlans,
         ads: remoteAds,
         notifications: remoteNotifications,
-        siteSettings: (siteSettings || {}) as PublicSiteSettings,
+        siteSettings: {
+          ...((siteSettings || {}) as PublicSiteSettings),
+          adsense: adsenseSettings || {},
+        } as PublicSiteSettings,
         seoSettings: (seoSettings || {}) as PublicSeoSettings,
         aiAssistantSettings: {
           enabled: true,

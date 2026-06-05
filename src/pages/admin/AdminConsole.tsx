@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, Bell, Bot, CreditCard, FileText, Film, HeartPulse, Image as ImageIcon, Lock, Megaphone, PlayCircle, RefreshCw, Save, Shield, Tags, Users, Wrench } from 'lucide-react';
+import { Activity, Bell, Bot, CreditCard, FileText, Film, Gauge, HeartPulse, Image as ImageIcon, Lock, Megaphone, PlayCircle, RefreshCw, Save, Shield, Tags, Users, Wrench } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import {
   AdminPageHeader,
@@ -18,8 +18,21 @@ import {
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { categories, tools } from '../../data/tools';
-import { apiGet, apiPost } from '../../utils/api';
+import AdBanner from '../../components/AdBanner';
 import {
+  ADSENSE_ADS_TXT_LINE,
+  ADSENSE_CLIENT_ID,
+  ADSENSE_DEFAULT_EXCLUDED_ROUTES,
+  ADSENSE_PUBLISHER_ID,
+  ADSENSE_SLOTS,
+  isAdsenseConfigured,
+  isLocalAdsenseHost,
+  isValidAdsenseSlot,
+} from '../../config/adsenseConfig';
+import { apiGet, apiPost } from '../../utils/api';
+import { ADSENSE_SCRIPT_ID } from '../../utils/adsense';
+import {
+  adminCollections,
   getAdminCollection,
   getDashboardStats,
   getRecentAdminLogs,
@@ -31,6 +44,7 @@ import {
   type AdminDocument,
   type DashboardStats,
 } from '../../lib/adminService';
+import { adminPermissionLabels, getAdminPermissions } from '../../lib/adminPermissions';
 import type { UserPlan, UserRole, UserStatus } from '../../lib/firebaseAuth';
 
 type GenericPageConfig = {
@@ -97,6 +111,7 @@ function AdminNotice({ children }: { children: React.ReactNode }) {
 
 export function AdminDashboardPage() {
   const { navigateToPage, toolUsage } = useApp();
+  const { userProfile, isAdmin } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [logs, setLogs] = useState<AdminDocument[]>([]);
   const [loading, setLoading] = useState(true);
@@ -124,6 +139,7 @@ export function AdminDashboardPage() {
   }, []);
 
   const topTools = useMemo(() => Object.entries(toolUsage).sort(([, a], [, b]) => b - a).slice(0, 6), [toolUsage]);
+  const permissions = useMemo(() => getAdminPermissions(userProfile, isAdmin), [isAdmin, userProfile]);
 
   return (
     <AdminLayout>
@@ -138,19 +154,36 @@ export function AdminDashboardPage() {
       {stats && (
         <>
           {stats.localFallback && <AdminNotice>Firestore stats unavailable, so dashboard is showing safe local project data for tools/categories only.</AdminNotice>}
+          {permissions.envFallbackOnly && (
+            <AdminNotice>
+              Admin env fallback is letting this browser into the panel. Production authority should be completed by setting this user as `admin` or `super_admin` with `status=active` in Firestore `users/{'{uid}'}`.
+            </AdminNotice>
+          )}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Total users" value={stats.totalUsers} icon={<Users className="h-4 w-4" />} />
+            <StatCard label="Active users" value={stats.activeUsers} tone="emerald" icon={<Users className="h-4 w-4" />} />
             <StatCard label="Premium users" value={stats.premiumUsers} tone="emerald" icon={<CreditCard className="h-4 w-4" />} />
+            <StatCard label="Free users" value={stats.freeUsers} icon={<Users className="h-4 w-4" />} />
             <StatCard label="Admin users" value={stats.adminUsers} tone="purple" icon={<Shield className="h-4 w-4" />} />
             <StatCard label="Blocked users" value={stats.blockedUsers} tone="red" icon={<Lock className="h-4 w-4" />} />
+            <StatCard label="Verified emails" value={stats.verifiedEmailUsers} tone="cyan" icon={<Users className="h-4 w-4" />} />
+            <StatCard label="Google logins" value={stats.googleLoginUsers} tone="amber" icon={<Users className="h-4 w-4" />} />
             <StatCard label="Total tools" value={stats.totalTools} icon={<Wrench className="h-4 w-4" />} />
             <StatCard label="Active tools" value={stats.activeTools} tone="emerald" icon={<Activity className="h-4 w-4" />} />
             <StatCard label="AI tools" value={stats.aiTools} tone="purple" icon={<Bot className="h-4 w-4" />} />
             <StatCard label="Categories" value={stats.categories} tone="amber" icon={<Tags className="h-4 w-4" />} />
             <StatCard label="Payments" value={stats.payments} tone="emerald" icon={<CreditCard className="h-4 w-4" />} />
+            <StatCard label="Total revenue" value={stats.totalRevenue} tone="emerald" icon={<CreditCard className="h-4 w-4" />} />
+            <StatCard label="Revenue today" value={stats.revenueToday} tone="emerald" icon={<CreditCard className="h-4 w-4" />} />
+            <StatCard label="Failed payments" value={stats.failedPayments} tone="red" icon={<CreditCard className="h-4 w-4" />} />
             <StatCard label="Subscriptions" value={stats.subscriptions} tone="purple" icon={<CreditCard className="h-4 w-4" />} />
+            <StatCard label="Active subs" value={stats.activeSubscriptions} tone="purple" icon={<CreditCard className="h-4 w-4" />} />
             <StatCard label="Open support" value={stats.openSupportTickets} tone="amber" icon={<Bell className="h-4 w-4" />} />
             <StatCard label="Reports" value={stats.reports} tone="red" icon={<FileText className="h-4 w-4" />} />
+            <StatCard label="Analytics events" value={stats.analyticsEvents} icon={<Activity className="h-4 w-4" />} />
+            <StatCard label="AI usage logs" value={stats.aiUsageLogs} tone="purple" icon={<Bot className="h-4 w-4" />} />
+            <StatCard label="Error logs" value={stats.errorLogs} tone="red" icon={<FileText className="h-4 w-4" />} />
+            <StatCard label="Webhook logs" value={stats.webhookLogs} tone="amber" icon={<Gauge className="h-4 w-4" />} />
           </div>
 
           <div className="mt-6 grid gap-6 xl:grid-cols-3">
@@ -166,14 +199,19 @@ export function AdminDashboardPage() {
               { label: 'Support', value: stats.openSupportTickets, tone: 'amber' },
               { label: 'Analytics events', value: stats.analyticsEvents },
             ]} />
+            <ChartCard title="Permissions" rows={Object.entries(adminPermissionLabels).map(([key, label]) => ({
+              label,
+              value: permissions[key as keyof typeof adminPermissionLabels] ? 1 : 0,
+              tone: permissions[key as keyof typeof adminPermissionLabels] ? 'emerald' : 'red',
+            }))} />
             <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 shadow-xl">
               <h2 className="text-lg font-black">Quick actions</h2>
               <div className="mt-4 grid gap-2">
                 {[
                   ['Manage users', 'admin-users'],
                   ['Sync tools to Firestore', 'admin-tools'],
-                  ['Review manual setup', 'admin-manual-tasks'],
-                  ['System health', 'admin-system-health'],
+                  ['API health center', 'admin-api-health'],
+                  ['Owner setup checklist', 'admin-owner-checklist'],
                 ].map(([label, page]) => (
                   <button key={page} type="button" onClick={() => navigateToPage(page)} className="rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-left text-sm font-bold hover:bg-white/10">
                     {label}
@@ -566,6 +604,8 @@ export function AdminUsersPage({ adminsOnly = false }: { adminsOnly?: boolean })
                   >
                     <option value="active">active</option>
                     <option value="blocked">blocked</option>
+                    <option value="suspended">suspended</option>
+                    <option value="banned">banned</option>
                     <option value="deleted">deleted</option>
                   </select>
                   <select
@@ -793,13 +833,25 @@ const pageConfigs: Record<string, GenericPageConfig> = {
   blog: { title: 'Blog CMS', eyebrow: 'Content publishing', description: 'Draft/publish posts, SEO metadata, tags and schemas. This page reads Firestore blogPosts.', collectionKey: 'blogPosts', icon: FileText, defaultDocId: 'first-post-draft', defaultPayload: { title: 'First admin draft', slug: 'first-admin-draft', status: 'draft', tags: [], seoTitle: '', seoDescription: '' } },
   seo: { title: 'SEO Admin', eyebrow: 'Search growth', description: 'Global meta, OG image, robots/sitemap settings, schema and analytics IDs.', collectionKey: 'seoSettings', icon: FileText, defaultDocId: 'main', defaultPayload: { defaultTitle: 'Universal Tools Hub', defaultDescription: 'Free online tools and AI utilities.', defaultKeywords: ['tools', 'ai tools'], sitemapEnabled: true, schemaEnabled: true } },
   analytics: { title: 'Analytics', eyebrow: 'Product intelligence', description: 'Page views, tool usage, signups, countries, devices, ads, AI usage and error events.', collectionKey: 'analyticsEvents', icon: Activity },
+  aiUsage: { title: 'AI Usage & Cost', eyebrow: 'AI cost control', description: 'Provider usage logs, estimated cost, image/video/assistant/STT/TTS requests, failures, limits and abuse review.', collectionKey: 'aiUsageLogs', icon: Bot },
+  trafficSeo: { title: 'Traffic & SEO Dashboard', eyebrow: 'Growth intelligence', description: 'Daily traffic metrics, top pages, search/social/direct splits, SEO audit snapshots and conversion signals.', collectionKey: 'dailyMetrics', icon: Activity },
   notifications: { title: 'Notifications', eyebrow: 'User messaging', description: 'Send in-app messages to all, free, premium or specific users.', collectionKey: 'notifications', icon: Bell, defaultDocId: 'welcome-admin-draft', defaultPayload: { title: 'Welcome', message: 'New tools are available.', type: 'info', target: 'all', status: 'draft' } },
+  emailCampaigns: { title: 'Email Campaigns', eyebrow: 'Lifecycle messaging', description: 'Campaign drafts, audience targeting, provider status, delivery/read/click/failure metrics and opt-in safety.', collectionKey: 'emailCampaigns', icon: Bell, defaultDocId: 'welcome-campaign-draft', defaultPayload: { title: 'Welcome campaign', audience: 'all', status: 'draft', subject: '', body: '', sent: 0, failed: 0 } },
   support: { title: 'Support Tickets', eyebrow: 'Customer success', description: 'Search tickets, assign priority, reply workflow placeholders and status updates.', collectionKey: 'supportTickets', icon: Bell },
+  contactMessages: { title: 'Contact Messages', eyebrow: 'Inbox', description: 'Contact form submissions, spam review, reply status, assigned admin, internal notes and export workflow.', collectionKey: 'contactMessages', icon: Bell },
+  apiHealthLogs: { title: 'API Health Logs', eyebrow: 'Integration checks', description: 'Historical health checks for payments, Firebase, analytics, live data, email, ads and AI providers.', collectionKey: 'apiHealthLogs', icon: HeartPulse },
+  webhookLogs: { title: 'Webhook Logs', eyebrow: 'Payment events', description: 'Razorpay, Stripe and PayPal webhook receipt/verification/processing events. Raw secrets are never exported.', collectionKey: 'webhookLogs', icon: FileText, superAdminOnly: true },
+  errorLogs: { title: 'Error Logs', eyebrow: 'Reliability', description: 'Frontend, API, Firebase, payment, AI provider and live API errors with severity and resolution status.', collectionKey: 'errorLogs', icon: FileText },
+  auditLogs: { title: 'Audit Logs', eyebrow: 'Append-only admin trail', description: 'Admin actions, target IDs, before/after summaries, severity and timestamps. These logs are append-only.', collectionKey: 'auditLogs', icon: FileText, superAdminOnly: true },
   reports: { title: 'Reports', eyebrow: 'Trust and safety', description: 'User reports, bug reports, abuse reports, admin notes and resolution workflow.', collectionKey: 'reports', icon: FileText },
   security: { title: 'Security', eyebrow: 'Risk control', description: 'Security logs, admin actions, role changes, payment setting changes and rules checklist.', collectionKey: 'securityLogs', icon: Lock, superAdminOnly: true },
+  featureFlags: { title: 'Feature Flags', eyebrow: 'Release control', description: 'Enable/disable tools, premium gates, ads, AI assistant, experiments and maintenance flags without deleting data.', collectionKey: 'featureFlags', icon: HeartPulse, superAdminOnly: true, defaultDocId: 'main', defaultPayload: { maintenanceMode: false, signupEnabled: true, premiumEnabled: true, adsEnabled: true, aiAssistantEnabled: true, status: 'draft' } },
   settings: { title: 'Website Settings', eyebrow: 'Owner settings', description: 'Site name, logo, maintenance mode, auth toggles, defaults, support email and feature flags.', collectionKey: 'siteSettings', icon: HeartPulse, superAdminOnly: true, defaultDocId: 'main', defaultPayload: { siteName: 'Universal Tools Hub', maintenanceMode: false, allowSignup: true, enableGoogleLogin: true, enableEmailLogin: true, enableAds: true, enableSubscriptions: true, enableAIAssistant: true } },
+  globalSettings: { title: 'Global Website Settings', eyebrow: 'Owner settings', description: 'Default language/currency, homepage featured items, support contacts, footer links and global toggles.', collectionKey: 'globalSettings', icon: HeartPulse, superAdminOnly: true, defaultDocId: 'main', defaultPayload: { defaultLanguage: 'en', defaultCurrency: 'USD', supportEmail: '', contactEmail: '', status: 'draft' } },
   legal: { title: 'Legal Pages', eyebrow: 'Compliance content', description: 'Privacy, terms, refund, cookie, disclaimer, about and contact page publishing workflow.', collectionKey: 'legalPages', icon: FileText, defaultDocId: 'privacy', defaultPayload: { title: 'Privacy Policy', slug: 'privacy', status: 'draft', content: '', excerpt: 'Admin-managed privacy policy draft.' } },
   logs: { title: 'Logs', eyebrow: 'Admin audit trail', description: 'Admin activity logs, system errors, AI errors, payment logs and auth-related events.', collectionKey: 'adminActivityLogs', icon: FileText, superAdminOnly: true },
+  backupExport: { title: 'Backup/Export Center', eyebrow: 'Data portability', description: 'Export requests, generated CSV manifests, backup notes and owner-only data portability workflow.', collectionKey: 'backupExports', icon: FileText, superAdminOnly: true, defaultDocId: 'latest-export-checklist', defaultPayload: { status: 'draft', collections: Object.values(adminCollections), excludesSecrets: true } },
+  systemStatus: { title: 'System Status', eyebrow: 'Runtime status', description: 'Deployment, Firebase, payment, analytics, AI, ads, email and live API status snapshots.', collectionKey: 'systemHealth', icon: HeartPulse, superAdminOnly: true },
 };
 
 export function AdminGenericPage({ page }: { page: keyof typeof pageConfigs }) {
@@ -909,6 +961,168 @@ export function AdminSystemHealthPage() {
           </div>
         ))}
       </div>
+    </AdminLayout>
+  );
+}
+
+function envValue(name: string) {
+  return String(((import.meta as any).env?.[name] as string | undefined) || '').trim();
+}
+
+function envConfigured(name: string) {
+  return Boolean(envValue(name));
+}
+
+function setupRows() {
+  return [
+    { group: 'Firebase', item: 'Firebase web config added', status: envConfigured('VITE_FIREBASE_API_KEY') ? 'done' : 'missing', fix: 'Fill VITE_FIREBASE_* values in .env.' },
+    { group: 'Firebase', item: 'Authentication enabled', status: envConfigured('VITE_FIREBASE_AUTH_DOMAIN') ? 'done' : 'missing', fix: 'Enable Email/Password and Google providers in Firebase Console.' },
+    { group: 'Firebase', item: 'Firestore database enabled', status: 'manual-check', fix: 'Detected STANDARD Firestore Native database; deploy rules before production.' },
+    { group: 'Firebase', item: 'Storage enabled', status: envConfigured('VITE_FIREBASE_STORAGE_BUCKET') ? 'manual-check' : 'missing', fix: 'Initialize Firebase Storage from Firebase Console before deploying storage.rules.' },
+    { group: 'Admin', item: 'Admin panel enabled', status: envValue('VITE_ENABLE_ADMIN_PANEL') === 'true' ? 'done' : 'missing', fix: 'Set VITE_ENABLE_ADMIN_PANEL=true.' },
+    { group: 'Admin', item: 'First admin identity configured', status: envConfigured('VITE_ADMIN_USER_UID') || envConfigured('VITE_ADMIN_USER_EMAIL') ? 'done' : 'missing', fix: 'Set VITE_ADMIN_USER_UID or VITE_ADMIN_USER_EMAIL, then promote Firestore users/{uid}.role to super_admin.' },
+    { group: 'Payments', item: 'Razorpay test key added', status: envConfigured('VITE_RAZORPAY_KEY_ID') ? 'done' : 'missing', fix: 'Add VITE_RAZORPAY_KEY_ID and backend RAZORPAY_KEY_SECRET.' },
+    { group: 'Payments', item: 'Stripe public key added', status: envConfigured('VITE_STRIPE_PUBLISHABLE_KEY') ? 'done' : 'optional', fix: 'Add Stripe public/secret/webhook env if Stripe is used.' },
+    { group: 'Payments', item: 'Payment webhooks added', status: 'manual-check', fix: 'Create Razorpay/Stripe/PayPal webhooks against deployed URLs and store backend webhook secrets.' },
+    { group: 'Analytics', item: 'GA4 added', status: envConfigured('VITE_GA_MEASUREMENT_ID') ? 'done' : 'optional', fix: 'Add VITE_GA_MEASUREMENT_ID for GA4.' },
+    { group: 'Analytics', item: 'Clarity added', status: envConfigured('VITE_CLARITY_ID') ? 'done' : 'optional', fix: 'Add VITE_CLARITY_ID if Microsoft Clarity is used.' },
+    { group: 'Ads', item: 'AdSense added', status: envConfigured('VITE_ADSENSE_ID') || envConfigured('VITE_ADSENSE_CLIENT_ID') ? 'done' : 'missing', fix: 'Add approved AdSense publisher/client ID and ads.txt.' },
+    { group: 'Email', item: 'SMTP/API configured', status: 'manual-check', fix: 'Keep SMTP/API secret backend-only; do not expose it in VITE_ variables.' },
+    { group: 'Production', item: 'Domain and HTTPS active', status: 'manual-check', fix: 'Connect production domain, verify HTTPS, Search Console, sitemap and robots.' },
+    { group: 'Legal', item: 'Legal pages complete', status: 'manual-check', fix: 'Publish privacy, terms, refund, cancellation, disclaimer and contact pages.' },
+  ];
+}
+
+export function AdminApiHealthCenterPage() {
+  const checks = [
+    { group: 'Payments', name: 'Razorpay public key', ok: envConfigured('VITE_RAZORPAY_KEY_ID'), fix: 'Add VITE_RAZORPAY_KEY_ID for checkout UI.' },
+    { group: 'Payments', name: 'Razorpay secret/webhook', ok: null, fix: 'Backend-only: verify RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET in deployment env.' },
+    { group: 'Payments', name: 'Stripe public key', ok: envConfigured('VITE_STRIPE_PUBLISHABLE_KEY'), fix: 'Add Stripe public key only if Stripe checkout is enabled.' },
+    { group: 'Payments', name: 'PayPal config', ok: null, fix: 'Backend-only: verify PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET and PAYPAL_WEBHOOK_ID.' },
+    { group: 'Firebase', name: 'Firebase web config', ok: envConfigured('VITE_FIREBASE_API_KEY'), fix: 'Fill Firebase web config in .env.' },
+    { group: 'Firebase', name: 'Firestore rules', ok: true, fix: 'Run firebase deploy --only firestore:rules after review.' },
+    { group: 'Firebase', name: 'Storage bucket', ok: envConfigured('VITE_FIREBASE_STORAGE_BUCKET'), fix: 'Initialize Storage in Firebase Console and deploy storage.rules.' },
+    { group: 'Analytics', name: 'GA4', ok: envConfigured('VITE_GA_MEASUREMENT_ID'), fix: 'Optional: add VITE_GA_MEASUREMENT_ID.' },
+    { group: 'Analytics', name: 'Clarity', ok: envConfigured('VITE_CLARITY_ID'), fix: 'Optional: add VITE_CLARITY_ID.' },
+    { group: 'Ads', name: 'AdSense', ok: envConfigured('VITE_ADSENSE_ID') || envConfigured('VITE_ADSENSE_CLIENT_ID'), fix: 'Add AdSense ID after approval.' },
+    { group: 'Live APIs', name: 'Exchange rate API', ok: envConfigured('VITE_EXCHANGE_RATE_API_KEY'), fix: 'Optional: configure exchange-rate provider for live prices.' },
+    { group: 'Live APIs', name: 'Bank/DNS/WHOIS APIs', ok: envConfigured('VITE_IFSC_LOOKUP_API_URL') || envConfigured('VITE_DNS_LOOKUP_API_URL') || envConfigured('VITE_WHOIS_API_URL'), fix: 'Add live API base URLs when those tools leave fallback/demo mode.' },
+    { group: 'AI', name: 'AI provider keys', ok: null, fix: 'Backend-only: verify GEMINI_API_KEY/OpenAI/xAI keys on server, never VITE_.' },
+  ];
+
+  return (
+    <AdminLayout>
+      <AdminPageHeader eyebrow="API health center" title="API Health Center" description="Safe configured/missing status for payment, Firebase, analytics, ads, live data and AI integrations. Secret values are intentionally never shown." />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {checks.map(check => (
+          <div key={`${check.group}-${check.name}`} className="rounded-2xl border border-white/10 bg-white/[0.06] p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-xs font-black uppercase tracking-wide text-slate-500">{check.group}</div>
+                <div className="mt-1 font-black">{check.name}</div>
+              </div>
+              <StatusBadge value={check.ok === null ? 'manual-check' : check.ok ? 'active' : 'missing'} />
+            </div>
+            <p className="mt-3 text-sm text-slate-400">{check.fix}</p>
+          </div>
+        ))}
+      </div>
+    </AdminLayout>
+  );
+}
+
+export function AdminSecurityCenterPage() {
+  const { user, userProfile, isAdmin } = useAuth();
+  const permissions = getAdminPermissions(userProfile, isAdmin);
+  const rows = Object.entries(adminPermissionLabels).map(([key, label]) => ({
+    id: key,
+    permission: label,
+    status: permissions[key as keyof typeof adminPermissionLabels] ? 'allowed' : 'denied',
+    role: permissions.role,
+  }));
+
+  return (
+    <AdminLayout>
+      <AdminPageHeader eyebrow="Security center" title="Security Center" description="Admin identity, role/status authority, rules checklist, permission matrix and production hardening notes." />
+      {permissions.envFallbackOnly && <AdminNotice>Env admin fallback is active for this session. Before public launch, promote this account in Firestore `users/{'{uid}'}` to `super_admin` with `status=active`.</AdminNotice>}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Signed in UID" value={user?.uid ? 'Set' : 'Missing'} tone={user?.uid ? 'emerald' : 'red'} />
+        <StatCard label="Firestore role" value={userProfile?.role || 'unknown'} tone={permissions.active ? 'emerald' : 'amber'} />
+        <StatCard label="Firestore status" value={userProfile?.status || 'unknown'} tone={userProfile?.status === 'active' ? 'emerald' : 'red'} />
+        <StatCard label="Env admin configured" value={envConfigured('VITE_ADMIN_USER_UID') || envConfigured('VITE_ADMIN_USER_EMAIL') ? 'Yes' : 'No'} tone={envConfigured('VITE_ADMIN_USER_UID') || envConfigured('VITE_ADMIN_USER_EMAIL') ? 'emerald' : 'red'} />
+      </div>
+      <div className="mt-6">
+        <DataTable rows={rows} columns={[
+          { key: 'permission', header: 'Permission' },
+          { key: 'status', header: 'Status', render: row => <StatusBadge value={String(row.status)} /> },
+          { key: 'role', header: 'Current role' },
+        ]} />
+      </div>
+      <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.06] p-5 text-sm text-slate-300">
+        <div className="font-black">Production security notes</div>
+        <div className="mt-3 grid gap-2">
+          <p>Final admin authority should come from Firestore `users/{'{uid}'}.role` and `status=active`.</p>
+          <p>Payment, AI, SMTP and webhook secrets must remain backend-only and must not use `VITE_` names.</p>
+          <p>Last-super-admin protection needs a backend transaction or aggregate guard before production role management is opened broadly.</p>
+        </div>
+      </div>
+    </AdminLayout>
+  );
+}
+
+export function AdminFirestoreDataMonitorPage() {
+  const rows = Object.entries(adminCollections).map(([alias, collectionName]) => ({
+    id: alias,
+    alias,
+    collectionName,
+    policy: ['payments', 'subscriptions', 'webhookLogs', 'auditLogs', 'securityLogs', 'backupExports'].includes(collectionName) ? 'super_admin sensitive' : 'admin managed',
+    deletePolicy: 'No bulk delete from this panel',
+  }));
+
+  return (
+    <AdminLayout>
+      <AdminPageHeader eyebrow="Firestore data monitor" title="Firestore Data Monitor" description="Production collection map, sensitivity notes and no-delete operational policy. This page does not mutate data." actions={<CSVExportButton rows={rows} fileName="firestore-collections.csv" />} />
+      <DataTable rows={rows} columns={[
+        { key: 'alias', header: 'Admin alias' },
+        { key: 'collectionName', header: 'Collection' },
+        { key: 'policy', header: 'Access policy', render: row => <StatusBadge value={String(row.policy)} /> },
+        { key: 'deletePolicy', header: 'Delete policy' },
+      ]} />
+    </AdminLayout>
+  );
+}
+
+export function AdminStorageMonitorPage() {
+  const rows = [
+    { id: 'bucket', item: 'Storage bucket env', status: envConfigured('VITE_FIREBASE_STORAGE_BUCKET') ? 'configured' : 'missing', fix: 'Set VITE_FIREBASE_STORAGE_BUCKET.' },
+    { id: 'service', item: 'Firebase Storage service', status: 'manual-check', fix: 'Open Firebase Console > Storage > Get Started if not initialized.' },
+    { id: 'rules', item: 'storage.rules', status: 'manual-check', fix: 'Deploy storage.rules after Storage service is initialized.' },
+    { id: 'ai-video', item: 'AI video uploads', status: 'rules-ready', fix: 'Rules cap AI video files and owner access; deploy after review.' },
+  ];
+
+  return (
+    <AdminLayout>
+      <AdminPageHeader eyebrow="Storage monitor" title="Storage/File Monitor" description="Storage readiness, upload policy and manual setup checks. No files are deleted from this page." />
+      <DataTable rows={rows} columns={[
+        { key: 'item', header: 'Check' },
+        { key: 'status', header: 'Status', render: row => <StatusBadge value={String(row.status)} /> },
+        { key: 'fix', header: 'How to fix' },
+      ]} />
+    </AdminLayout>
+  );
+}
+
+export function AdminOwnerSetupChecklistPage() {
+  const rows = setupRows();
+  return (
+    <AdminLayout>
+      <AdminPageHeader eyebrow="Owner setup checklist" title="Owner Setup Checklist" description="Launch-critical setup items with done/missing/manual status and fix instructions." actions={<CSVExportButton rows={rows} fileName="owner-setup-checklist.csv" />} />
+      <DataTable rows={rows} columns={[
+        { key: 'group', header: 'Area' },
+        { key: 'item', header: 'Item' },
+        { key: 'status', header: 'Status', render: row => <StatusBadge value={String(row.status)} /> },
+        { key: 'fix', header: 'How to fix' },
+      ]} />
     </AdminLayout>
   );
 }

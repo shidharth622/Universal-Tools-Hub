@@ -37,7 +37,7 @@ export default function DownloadGateModal({ open, title, seconds = 5, onClose, o
             </div>
           </div>
 
-          <AdBanner slot="3333333333" format="rectangle" label="" className="w-full" />
+          <AdBanner placement="tool" format="rectangle" label="" className="w-full" />
 
           <div className="flex items-center justify-between gap-3">
             <button

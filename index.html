@@ -43,6 +43,30 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
+    <script>
+      (function () {
+        var mode = '%MODE%';
+        var client = '%VITE_ADSENSE_CLIENT_ID%'.trim();
+        var localHosts = ['localhost', '127.0.0.1', '::1'];
+        var validClient = /^ca-pub-\d{16}$/.test(client) || /^pub-\d{16}$/.test(client);
+        var consentAccepted = false;
+        try {
+          consentAccepted = window.localStorage.getItem('uthub_cookie_consent') === 'accepted';
+        } catch (error) {
+          consentAccepted = false;
+        }
+        if (!validClient || mode !== 'production' || localHosts.indexOf(window.location.hostname) !== -1 || !consentAccepted) return;
+        if (client.indexOf('ca-') !== 0) client = 'ca-' + client;
+        if (document.getElementById('adsbygoogle-script')) return;
+        var script = document.createElement('script');
+        script.id = 'adsbygoogle-script';
+        script.async = true;
+        script.crossOrigin = 'anonymous';
+        script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(client);
+        document.head.appendChild(script);
+      })();
+    </script>
+
     <style>
       :root {
         --bg: #f6f7fb;

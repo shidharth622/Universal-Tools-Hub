@@ -34,10 +34,16 @@ import {
   AdminCategoriesPage,
   AdminAIImageStudioPage,
   AdminAIVideoStudioPage,
+  AdminApiHealthCenterPage,
+  AdminAdsensePage,
   AdminDashboardPage,
+  AdminFirestoreDataMonitorPage,
   AdminGenericPage,
   AdminManualTasksPage,
+  AdminOwnerSetupChecklistPage,
   AdminPaymentsDashboardPage,
+  AdminSecurityCenterPage,
+  AdminStorageMonitorPage,
   AdminSystemHealthPage,
   AdminToolsPage,
   AdminUsersPage,
@@ -58,14 +64,18 @@ const ADMIN_PANEL_ENABLED = ((import.meta as any).env?.VITE_ENABLE_ADMIN_PANEL a
 const MAINTENANCE_MODE = ((import.meta as any).env?.VITE_MAINTENANCE_MODE as string | undefined) === 'true';
 const REQUIRE_EMAIL_VERIFICATION = (((import.meta as any).env?.VITE_REQUIRE_EMAIL_VERIFICATION as string | undefined) || 'true') !== 'false';
 
-function StickyBottomAd() {
-  const { adSenseId, darkMode, premiumActive } = useApp();
-  if (premiumActive || !adSenseId || adSenseId === 'ca-pub-XXXXXXXXXXXXXXXX') return null;
+function SiteHeaderAd() {
   return (
-    <div className={`fixed bottom-0 left-0 right-0 z-40 ${darkMode ? 'bg-gray-900' : 'bg-white'} border-t ${darkMode ? 'border-gray-800' : 'border-gray-200'} py-1`}>
-      <div className="max-w-7xl mx-auto px-4">
-        <AdBanner slot="9999999999" format="horizontal" label="" />
-      </div>
+    <div className="mx-auto w-full max-w-7xl px-4 pt-3">
+      <AdBanner placement="header" format="horizontal" className="w-full" />
+    </div>
+  );
+}
+
+function SiteFooterAd() {
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-4">
+      <AdBanner placement="footer" format="horizontal" className="w-full" />
     </div>
   );
 }
@@ -160,8 +170,10 @@ function AppContent() {
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminAIVideoStudioPage /></ProtectedRoute> : <HomePage />;
       case 'admin-ai-assistant':
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminAIAssistantSettings /></ProtectedRoute> : <HomePage />;
+      case 'admin-ai-usage-cost':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="aiUsage" /></ProtectedRoute> : <HomePage />;
       case 'admin-ads':
-        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="ads" /></ProtectedRoute> : <HomePage />;
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminAdsensePage /></ProtectedRoute> : <HomePage />;
       case 'admin-plans':
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="plans" /></ProtectedRoute> : <HomePage />;
       case 'admin-subscriptions':
@@ -174,24 +186,50 @@ function AppContent() {
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="blog" /></ProtectedRoute> : <HomePage />;
       case 'admin-seo':
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="seo" /></ProtectedRoute> : <HomePage />;
+      case 'admin-traffic-seo':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="trafficSeo" /></ProtectedRoute> : <HomePage />;
       case 'admin-analytics':
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="analytics" /></ProtectedRoute> : <HomePage />;
       case 'admin-notifications':
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="notifications" /></ProtectedRoute> : <HomePage />;
+      case 'admin-email-campaigns':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="emailCampaigns" /></ProtectedRoute> : <HomePage />;
       case 'admin-support':
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="support" /></ProtectedRoute> : <HomePage />;
+      case 'admin-contact-messages':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="contactMessages" /></ProtectedRoute> : <HomePage />;
+      case 'admin-api-health':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminApiHealthCenterPage /></ProtectedRoute> : <HomePage />;
+      case 'admin-webhook-logs':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="webhookLogs" /></ProtectedRoute> : <HomePage />;
+      case 'admin-error-logs':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="errorLogs" /></ProtectedRoute> : <HomePage />;
+      case 'admin-audit-logs':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="auditLogs" /></ProtectedRoute> : <HomePage />;
       case 'admin-reports':
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="reports" /></ProtectedRoute> : <HomePage />;
       case 'admin-security':
-        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="security" /></ProtectedRoute> : <HomePage />;
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminSecurityCenterPage /></ProtectedRoute> : <HomePage />;
+      case 'admin-firestore-monitor':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminFirestoreDataMonitorPage /></ProtectedRoute> : <HomePage />;
+      case 'admin-storage-monitor':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminStorageMonitorPage /></ProtectedRoute> : <HomePage />;
+      case 'admin-feature-flags':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="featureFlags" /></ProtectedRoute> : <HomePage />;
       case 'admin-settings':
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="settings" /></ProtectedRoute> : <HomePage />;
       case 'admin-legal':
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="legal" /></ProtectedRoute> : <HomePage />;
       case 'admin-logs':
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="logs" /></ProtectedRoute> : <HomePage />;
+      case 'admin-backup-export':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="backupExport" /></ProtectedRoute> : <HomePage />;
       case 'admin-system-health':
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminSystemHealthPage /></ProtectedRoute> : <HomePage />;
+      case 'admin-system-status':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminGenericPage page="systemStatus" /></ProtectedRoute> : <HomePage />;
+      case 'admin-owner-checklist':
+        return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminOwnerSetupChecklistPage /></ProtectedRoute> : <HomePage />;
       case 'admin-manual-tasks':
         return ADMIN_PANEL_ENABLED ? <ProtectedRoute requireAdmin adminAllowed={isAdmin}><AdminManualTasksPage /></ProtectedRoute> : <HomePage />;
       case 'admin-brand-assets':
@@ -213,12 +251,13 @@ function AppContent() {
       <div className="relative z-10">
         <Global3DEffects />
         <Navbar />
+        <SiteHeaderAd />
         <main className="pb-16">
           {renderPage()}
         </main>
+        <SiteFooterAd />
         <Footer />
         <CookieConsent />
-        <StickyBottomAd />
         <DownloadGateModal open={downloadGateOpen} title={downloadGateTitle} onClose={closeDownloadGate} onContinue={confirmDownloadGate} />
         <SEOManager />
         <LanguageTranslator />

@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import type { UserPlan, UserProfile, UserRole, UserStatus } from './firebaseAuth';
+import { isActiveAdminProfile, isActiveSuperAdminProfile } from './adminPermissions';
 import { categories, tools } from '../data/tools';
 
 export type AdminDocument<T extends Record<string, unknown> = Record<string, unknown>> = T & {
@@ -40,32 +41,62 @@ export type AdminCollectionKey =
   | 'blogPosts'
   | 'legalPages'
   | 'supportTickets'
+  | 'contactMessages'
   | 'notifications'
+  | 'emailCampaigns'
   | 'reports'
   | 'securityLogs'
   | 'analyticsEvents'
+  | 'dailyMetrics'
+  | 'toolMetrics'
+  | 'userMetrics'
+  | 'revenueMetrics'
+  | 'apiHealthLogs'
+  | 'errorLogs'
+  | 'webhookLogs'
+  | 'auditLogs'
   | 'adminActivityLogs'
   | 'systemHealth'
   | 'siteSettings'
+  | 'globalSettings'
+  | 'featureFlags'
   | 'seoSettings'
   | 'aiAssistantSettings'
+  | 'adminNotes'
+  | 'backupExports'
+  | 'storageFiles'
   | 'adminLogs';
 
 export type DashboardStats = {
   totalUsers: number;
   adminUsers: number;
   premiumUsers: number;
+  freeUsers: number;
   blockedUsers: number;
+  activeUsers: number;
+  deletedUsers: number;
+  verifiedEmailUsers: number;
+  googleLoginUsers: number;
+  emailPasswordUsers: number;
   totalTools: number;
   activeTools: number;
   aiTools: number;
   categories: number;
   payments: number;
+  totalRevenue: number;
+  revenueToday: number;
+  revenueThisMonth: number;
+  failedPayments: number;
+  refunds: number;
   subscriptions: number;
+  activeSubscriptions: number;
   openSupportTickets: number;
   notifications: number;
   reports: number;
   analyticsEvents: number;
+  aiUsageLogs: number;
+  errorLogs: number;
+  webhookLogs: number;
   localFallback: boolean;
 };
 
@@ -89,21 +120,36 @@ export const adminCollections: Record<string, AdminCollectionKey> = {
   blog: 'blogPosts',
   legal: 'legalPages',
   support: 'supportTickets',
+  contactMessages: 'contactMessages',
   notifications: 'notifications',
+  emailCampaigns: 'emailCampaigns',
   reports: 'reports',
   security: 'securityLogs',
   analytics: 'analyticsEvents',
+  dailyMetrics: 'dailyMetrics',
+  toolMetrics: 'toolMetrics',
+  userMetrics: 'userMetrics',
+  revenueMetrics: 'revenueMetrics',
+  apiHealth: 'apiHealthLogs',
+  errorLogs: 'errorLogs',
+  webhookLogs: 'webhookLogs',
+  auditLogs: 'auditLogs',
   adminActivity: 'adminActivityLogs',
   systemHealth: 'systemHealth',
+  globalSettings: 'globalSettings',
+  featureFlags: 'featureFlags',
+  adminNotes: 'adminNotes',
+  backupExports: 'backupExports',
+  storageFiles: 'storageFiles',
   logs: 'adminLogs',
 };
 
 export function isAdminProfile(profile: UserProfile | null | undefined) {
-  return profile?.status === 'active' && (profile.role === 'admin' || profile.role === 'super_admin');
+  return isActiveAdminProfile(profile);
 }
 
 export function isSuperAdminProfile(profile: UserProfile | null | undefined) {
-  return profile?.status === 'active' && profile.role === 'super_admin';
+  return isActiveSuperAdminProfile(profile);
 }
 
 export function requireAdmin(profile: UserProfile | null | undefined) {
@@ -268,44 +314,106 @@ async function safeCount(collectionKey: AdminCollectionKey, maxDocs = 500) {
   }
 }
 
+function toMillis(value: unknown) {
+  if (!value) return 0;
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  if (typeof value === 'object' && value && 'toDate' in value && typeof (value as { toDate?: unknown }).toDate === 'function') {
+    return (value as { toDate: () => Date }).toDate().getTime();
+  }
+  return 0;
+}
+
+function paymentAmount(row: Record<string, unknown>) {
+  const raw = Number(row.amount ?? row.amountPaid ?? row.total ?? 0);
+  if (!Number.isFinite(raw)) return 0;
+  return raw > 1000 && Number.isInteger(raw) ? raw / 100 : raw;
+}
+
+function isPaidStatus(status: unknown) {
+  return ['paid', 'succeeded', 'success', 'completed', 'active'].includes(String(status || '').toLowerCase());
+}
+
 export async function getDashboardStats(): Promise<DashboardStats> {
   if (!db) {
     return {
       totalUsers: 0,
       adminUsers: 0,
       premiumUsers: 0,
+      freeUsers: 0,
       blockedUsers: 0,
+      activeUsers: 0,
+      deletedUsers: 0,
+      verifiedEmailUsers: 0,
+      googleLoginUsers: 0,
+      emailPasswordUsers: 0,
       totalTools: tools.length,
       activeTools: tools.filter(tool => tool.isFree !== false).length,
       aiTools: tools.filter(tool => tool.category === 'ai' || tool.requiresApi).length,
       categories: categories.length,
       payments: 0,
+      totalRevenue: 0,
+      revenueToday: 0,
+      revenueThisMonth: 0,
+      failedPayments: 0,
+      refunds: 0,
       subscriptions: 0,
+      activeSubscriptions: 0,
       openSupportTickets: 0,
       notifications: 0,
       reports: 0,
       analyticsEvents: 0,
+      aiUsageLogs: 0,
+      errorLogs: 0,
+      webhookLogs: 0,
       localFallback: true,
     };
   }
 
   const users = await getAdminCollection<UserProfile & Record<string, unknown>>('users', 500).catch(() => []);
   const tickets = await getAdminCollection('supportTickets', 200).catch(() => []);
+  const payments = await getAdminCollection('payments', 500).catch(() => []);
+  const subscriptions = await getAdminCollection('subscriptions', 500).catch(() => []);
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const startOfMonth = new Date();
+  startOfMonth.setDate(1);
+  startOfMonth.setHours(0, 0, 0, 0);
+  const paidRows = payments.filter(payment => isPaidStatus(payment.status));
+  const refundRows = payments.filter(payment => ['refund', 'refunded', 'chargeback'].some(status => String(payment.status || '').toLowerCase().includes(status)));
   return {
     totalUsers: users.length,
     adminUsers: users.filter(user => user.role === 'admin' || user.role === 'super_admin').length,
     premiumUsers: users.filter(user => ['pro', 'premium', 'lifetime'].includes(String(user.plan))).length,
-    blockedUsers: users.filter(user => user.status === 'blocked' || user.status === 'deleted').length,
+    freeUsers: users.filter(user => !user.plan || user.plan === 'free').length,
+    blockedUsers: users.filter(user => ['blocked', 'suspended', 'banned', 'deleted'].includes(String(user.status))).length,
+    activeUsers: users.filter(user => user.status === 'active').length,
+    deletedUsers: users.filter(user => user.status === 'deleted').length,
+    verifiedEmailUsers: users.filter(user => user.emailVerified === true).length,
+    googleLoginUsers: users.filter(user => String(user.provider || '').includes('google')).length,
+    emailPasswordUsers: users.filter(user => String(user.provider || 'password').includes('password')).length,
     totalTools: tools.length,
     activeTools: tools.filter(tool => tool.isFree !== false).length,
     aiTools: tools.filter(tool => tool.category === 'ai' || tool.requiresApi).length,
     categories: categories.length,
-    payments: await safeCount('payments'),
-    subscriptions: await safeCount('subscriptions'),
+    payments: payments.length,
+    totalRevenue: Math.round(paidRows.reduce((sum, row) => sum + paymentAmount(row), 0) * 100) / 100,
+    revenueToday: Math.round(paidRows.filter(row => toMillis(row.createdAt) >= startOfToday.getTime()).reduce((sum, row) => sum + paymentAmount(row), 0) * 100) / 100,
+    revenueThisMonth: Math.round(paidRows.filter(row => toMillis(row.createdAt) >= startOfMonth.getTime()).reduce((sum, row) => sum + paymentAmount(row), 0) * 100) / 100,
+    failedPayments: payments.filter(row => ['failed', 'declined', 'expired'].includes(String(row.status || '').toLowerCase())).length,
+    refunds: refundRows.length,
+    subscriptions: subscriptions.length,
+    activeSubscriptions: subscriptions.filter(row => ['active', 'trialing'].includes(String(row.status || '').toLowerCase())).length,
     openSupportTickets: tickets.filter(ticket => ['open', 'pending'].includes(String(ticket.status || 'open'))).length,
     notifications: await safeCount('notifications'),
     reports: await safeCount('reports'),
     analyticsEvents: await safeCount('analyticsEvents'),
+    aiUsageLogs: await safeCount('aiUsageLogs'),
+    errorLogs: await safeCount('errorLogs'),
+    webhookLogs: await safeCount('webhookLogs'),
     localFallback: false,
   };
 }

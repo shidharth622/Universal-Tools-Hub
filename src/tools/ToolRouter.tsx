@@ -936,7 +936,7 @@ export default function ToolRouter() {
         </div>
 
         {/* Top Ad */}
-        <AdBanner slot="1111111111" format="horizontal" className="mb-6" />
+        <AdBanner placement="tool" format="horizontal" className="mb-6" />
 
         {tool.requiresApi && (
           <div className={`mb-6 rounded-3xl border p-4 text-sm ${
@@ -970,7 +970,7 @@ export default function ToolRouter() {
         )}
 
         {/* Bottom Ad */}
-        <AdBanner slot="2222222222" format="rectangle" className="mt-6" />
+        <AdBanner placement="tool" format="rectangle" className="mt-6" />
       </div>
     </div>
   );

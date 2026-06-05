@@ -30,7 +30,7 @@ import { auth, db, googleProvider } from './firebase';
 
 export type UserRole = 'user' | 'admin' | 'super_admin';
 export type UserPlan = 'free' | 'pro' | 'premium' | 'lifetime';
-export type UserStatus = 'active' | 'blocked' | 'deleted';
+export type UserStatus = 'active' | 'blocked' | 'suspended' | 'banned' | 'deleted';
 
 export type UserProfile = {
   uid: string;
